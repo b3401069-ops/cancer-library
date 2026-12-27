@@ -163,167 +163,404 @@
   TX.lp = function (k) { return spine(k, false); };
   TX.it = function (k) { return spine(k, true); };
 
-  // 骨髓穿刺與切片：從後面看骨盆
+
+  /* =========================================================
+     第二版圖解（2026-12-27 重畫）：骨髓、胸水、腹水、膽道、支架、人工血管、PICC。
+     風格：夜空石板上的醫學插畫，器官有立體漸層與陰影，重點處用放大鏡剖面說明。
+     ========================================================= */
+  // 時間軸動畫：pts = [[秒, 值], ...]；type 有值時是 animateTransform
+  function tl(attr, pts, D, type) {
+    if (pts[0][0] !== 0) pts.unshift([0, pts[0][1]]);
+    if (pts[pts.length - 1][0] < D) pts.push([D, pts[0][1]]);
+    var kt = pts.map(function (p) { return (p[0] / D).toFixed(4); }).join(";"), v = pts.map(function (p) { return p[1]; }).join(";");
+    return type ? '<animateTransform attributeName="transform" type="' + type + '" values="' + v + '" keyTimes="' + kt + '" dur="' + D + 's" repeatCount="indefinite"/>'
+      : '<animate attributeName="' + attr + '" values="' + v + '" keyTimes="' + kt + '" dur="' + D + 's" repeatCount="indefinite"/>';
+  }
+  // 沿路徑移動、只在 a～b 秒出現的一串點
+  function stream(d, n, per, color, r, a, b, D) {
+    return '<g opacity="0">' + during(a, b, D) + flow(d, n, per, color, r) + "</g>";
+  }
+  // 圓形放大鏡：內容以圓心為 (0,0) 繪製
+  function lens(id, cx, cy, r, inner, cap) {
+    return '<g transform="translate(' + cx + " " + cy + ')"><clipPath id="' + id + '"><circle r="' + (r - 2) + '"/></clipPath>' +
+      '<circle r="' + (r + 5) + '" fill="#0a0e2c" opacity=".55"/><circle r="' + r + '" fill="#141a46"/>' +
+      '<g clip-path="url(#' + id + ')">' + inner + "</g>" +
+      '<circle r="' + r + '" fill="none" stroke="#f0cf86" stroke-width="3"/><circle r="' + (r - 4) + '" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="2"/>' +
+      '<path d="M' + (-r * .72).toFixed(1) + " " + (-r * .36).toFixed(1) + " A " + (r * .82).toFixed(1) + " " + (r * .82).toFixed(1) + " 0 0 1 " + (-r * .12).toFixed(1) + " " + (-r * .82).toFixed(1) + '" stroke="#fff" stroke-opacity=".4" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+      (cap ? tag(0, r + 22, cap, { size: 11, fill: "#f0cf86", stroke: "#f0cf86" }) : "") + "</g>";
+  }
+  function pill(x, y, s, a, b, D, color) { return '<g opacity="0">' + during(a * D, b * D, D) + tag(x, y, s, { size: 12, fill: color || "#f0cf86", stroke: color || "#f0cf86" }) + "</g>"; }
+  function dash(x1, y1, x2, y2) { return '<path d="M' + x1 + " " + y1 + " L " + x2 + " " + y2 + '" stroke="#f0cf86" stroke-width="1.4" stroke-dasharray="4 4" opacity=".8"/>'; }
+  // 超音波探頭與聲波
+  function probe(x, y, rot, a, b, D) {
+    return '<g opacity="0">' + during(a, b, D) + '<g transform="translate(' + x + " " + y + ") rotate(" + rot + ')">' +
+      '<path d="M-4 -58 C -10 -40 -12 -30 -12 -18 L 12 -18 C 12 -30 10 -40 4 -58" stroke="#8a94c8" stroke-width="3" fill="none"/>' +
+      '<rect x="-14" y="-22" width="28" height="22" rx="6" fill="#d9dcf5"/><rect x="-16" y="-4" width="32" height="7" rx="3" fill="#7ec8f5"/>' +
+      [0, 1, 2].map(function (i) { return '<path d="M-16 ' + (8 + i * 9) + " Q 0 " + (16 + i * 9) + " 16 " + (8 + i * 9) + '" stroke="#7ec8f5" stroke-width="1.6" fill="none" opacity="0"><animate attributeName="opacity" values="0;.9;0" dur="1.2s" begin="' + (i * .3) + 's" repeatCount="indefinite"/></path>'; }).join("") +
+      "</g></g>";
+  }
+  function defs2(k) {
+    return defs(k) +
+      '<filter id="' + k + '-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#05081e" flood-opacity=".55"/></filter>' +
+      '<filter id="' + k + '-gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>' +
+      '<radialGradient id="' + k + '-sk" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="#f8e0cc"/><stop offset=".7" stop-color="#e6bb9c"/><stop offset="1" stop-color="#c8957a"/></radialGradient>' +
+      '<linearGradient id="' + k + '-bn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e2cfa6"/></linearGradient>' +
+      '<radialGradient id="' + k + '-lv" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#e08a6c"/><stop offset=".55" stop-color="#a84a38"/><stop offset="1" stop-color="#6e2a20"/></radialGradient>' +
+      '<radialGradient id="' + k + '-lu" cx="45%" cy="35%" r="75%"><stop offset="0" stop-color="#ffd0d4"/><stop offset=".6" stop-color="#e48c98"/><stop offset="1" stop-color="#b05a6c"/></radialGradient>' +
+      '<linearGradient id="' + k + '-fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8ecff" stop-opacity=".75"/><stop offset="1" stop-color="#3a8ac8" stop-opacity=".9"/></linearGradient>' +
+      '<radialGradient id="' + k + '-tm" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#e6c8ff"/><stop offset=".55" stop-color="#9a5cd0"/><stop offset="1" stop-color="#5a2a8a"/></radialGradient>' +
+      '<radialGradient id="' + k + '-pc" cx="40%" cy="35%" r="80%"><stop offset="0" stop-color="#fbe6c0"/><stop offset="1" stop-color="#d4a26a"/></radialGradient>' +
+      '<radialGradient id="' + k + '-ht" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#ff9a9a"/><stop offset=".6" stop-color="#d0404e"/><stop offset="1" stop-color="#8a1a2a"/></radialGradient>' +
+      '<radialGradient id="' + k + '-bw" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fbd0c4"/><stop offset="1" stop-color="#d88a7c"/></radialGradient>' +
+      '<linearGradient id="' + k + '-mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#aab4d8"/><stop offset="1" stop-color="#6a74a0"/></linearGradient>' +
+      '<pattern id="' + k + '-alv" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.6" fill="none" stroke="#fff" stroke-opacity=".28"/></pattern>' +
+      '<pattern id="' + k + '-trb" width="22" height="20" patternUnits="userSpaceOnUse"><path d="M0 10 L 6 2 L 16 4 L 22 10 L 16 18 L 6 16 Z M6 2 L 6 -4 M16 4 L 18 -2 M16 18 L 18 24 M6 16 L 4 22" fill="none" stroke="#f6ecd4" stroke-width="2.6"/></pattern>';
+  }
+
+  /* ---------- 骨髓穿刺與切片：從後面看骨盆，放大鏡看骨頭裡面 ---------- */
   TX.marrow = function (k) {
-    var D = 12;
-    var pelvis = '<path d="M60 150 C 50 90 90 50 150 60 C 180 66 200 90 206 120 L 214 200 C 190 214 160 216 140 206 C 100 196 70 186 60 150 Z" fill="#e9dcc2" stroke="#b8a37a" stroke-width="1.5"/>' +
-      '<path d="M400 150 C 410 90 370 50 310 60 C 280 66 260 90 254 120 L 246 200 C 270 214 300 216 320 206 C 360 196 390 186 400 150 Z" fill="#e9dcc2" stroke="#b8a37a" stroke-width="1.5"/>' +
-      '<path d="M206 120 C 220 112 240 112 254 120 L 246 220 C 236 246 224 246 214 220 Z" fill="#dccca8" stroke="#b8a37a"/>' + txt(230, 170, "薦椎", { fill: "#6b5a3a", size: 11 }) +
-      '<path d="M100 120 C 120 100 150 96 176 110" stroke="#c0283f" stroke-opacity=".35" stroke-width="18" fill="none" stroke-linecap="round"/>';
-    var needle = '<g><animateTransform attributeName="transform" type="translate" values="0 -90;0 -90;0 0;0 0;0 -90" keyTimes="0;.15;.28;.9;1" dur="' + D + 's" repeatCount="indefinite"/>' +
-      '<path d="M176 112 L 176 20" stroke="#e6e9ff" stroke-width="4" stroke-linecap="round"/><rect x="164" y="6" width="24" height="14" rx="4" fill="#9aa3d8"/></g>';
-    // 放大鏡：骨頭裡的骨髓
-    var lens = '<g transform="translate(384 226)"><circle r="52" fill="#141a46" stroke="#f0cf86" stroke-width="2"/>' +
-      '<clipPath id="' + k + '-lc"><circle r="50"/></clipPath><g clip-path="url(#' + k + '-lc)">' +
-      '<rect x="-60" y="-60" width="120" height="16" fill="#e9dcc2"/><rect x="-60" y="-44" width="120" height="110" fill="#b4404e"/>' +
-      [[-30, -20], [-6, -26], [20, -14], [-18, 6], [10, 10], [34, 18], [-36, 26], [0, 34]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="#f6dccb" opacity=".55"/>'; }).join("") +
-      '<rect x="-4" y="-60" width="8" height="0" fill="#e6e9ff">' + anim("height", "0;0;64;64;64;0", "0;.2;.3;.9;.95;1", D) + "</rect>" +
-      '<rect x="-3" y="-30" width="6" height="0" fill="#ff8a8a">' + anim("height", "0;0;0;30;30;0", "0;.36;.4;.55;.95;1", D) + "</rect>" +
-      "</g></g>" + txt(384, 296, "骨頭裡的紅骨髓", { fill: "#f0cf86", size: 11 });
-    return pelvis + needle + lens + callout(150, 100, 70, 36, "後腰骨盆骨（髂骨）", { anchor: "middle", fill: "#f0cf86", size: 11 }) +
-      '<g opacity="0">' + during(4.4, 6.6, D) + tag(330, 34, "抽骨髓液：會痠、拉扯感（幾秒）", { size: 11, fill: "#ffb199" }) + "</g>" +
-      '<g opacity="0">' + during(6.6, 9.4, D) + tag(330, 34, "切片：取一小段骨髓組織", { size: 11.5, fill: "#7ec8f5" }) + "</g>" +
-      '<g opacity="0">' + during(9.4, 11.8, D) + tag(330, 34, "拔針後壓住傷口止血", { size: 11.5, fill: "#7fdcaa" }) + "</g>" +
-      phase(200, 322, "1. 趴著或側躺，消毒後打局部麻醉", 0, .3, D) + phase(200, 322, "2. 抽骨髓液，再取骨髓切片", .3, .78, D) +
-      phase(200, 322, "3. 拔針後壓迫止血，約 15–30 分鐘", .78, .98, D, { fill: "#7fdcaa" });
+    var D = 14;
+    var body = '<path d="M34 0 C 120 -6 340 -6 426 0 C 438 80 446 160 436 230 C 424 296 380 330 320 336 L 140 336 C 80 330 36 296 24 230 C 14 160 22 80 34 0 Z" fill="url(#' + k + '-sk)" opacity=".9"/>' +
+      '<path d="M230 250 C 230 290 232 320 232 336" stroke="#c8957a" stroke-width="2" opacity=".6"/>';
+    function wing(m) { // m = 1 左邊（畫面），-1 右邊
+      var X = function (x) { return m > 0 ? x : 460 - x; };
+      return '<path d="M' + X(204) + " 96 C " + X(176) + " 64 " + X(108) + " 44 " + X(68) + " 62 C " + X(40) + " 76 " + X(38) + " 118 " + X(58) + " 152 C " + X(82) + " 190 " + X(128) + " 216 " + X(170) + " 224 C " + X(190) + " 212 " + X(200) + " 190 " + X(208) + ' 168 Z" fill="url(#' + k + '-bn)" stroke="#c8b07a" stroke-width="1.5"/>' +
+        '<path d="M' + X(204) + " 96 C " + X(176) + " 64 " + X(108) + " 44 " + X(68) + " 62 C " + X(40) + " 76 " + X(38) + " 118 " + X(58) + ' 152" fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round" opacity=".9"/>' +
+        '<path d="M' + X(198) + " 110 C " + X(150) + " 96 " + X(100) + " 100 " + X(76) + ' 128" stroke="#c8b07a" stroke-width="1.2" fill="none" opacity=".6"/>';
+    }
+    var bones = '<g filter="url(#' + k + '-sh)">' +
+      // 腰椎
+      '<rect x="206" y="6" width="48" height="28" rx="7" fill="url(#' + k + '-bn)" stroke="#c8b07a"/><rect x="204" y="44" width="52" height="30" rx="7" fill="url(#' + k + '-bn)" stroke="#c8b07a"/>' +
+      '<path d="M206 20 H 176 M254 20 H 284 M204 58 H 172 M256 58 H 288" stroke="#efe2c4" stroke-width="7" stroke-linecap="round"/>' +
+      wing(1) + wing(-1) +
+      // 薦椎與尾椎
+      '<path d="M194 86 C 214 80 246 80 266 86 L 256 196 C 248 220 212 220 204 196 Z" fill="url(#' + k + '-bn)" stroke="#c8b07a" stroke-width="1.5"/>' +
+      [0, 1, 2, 3].map(function (i) { var y = 104 + i * 24; return '<ellipse cx="' + (216 + i * 2) + '" cy="' + y + '" rx="4" ry="5" fill="#b8a070"/><ellipse cx="' + (244 - i * 2) + '" cy="' + y + '" rx="4" ry="5" fill="#b8a070"/>'; }).join("") +
+      '<path d="M222 222 C 226 240 234 240 238 222" fill="url(#' + k + '-bn)" stroke="#c8b07a"/>' +
+      // 股骨頭
+      '<circle cx="112" cy="262" r="26" fill="url(#' + k + '-bn)" stroke="#c8b07a" opacity=".45"/><circle cx="348" cy="262" r="26" fill="url(#' + k + '-bn)" stroke="#c8b07a" opacity=".45"/>' +
+      "</g>";
+    var psis = '<circle cx="184" cy="104" r="9" fill="url(#' + k + '-glow)"><animate attributeName="r" values="7;13;7" dur="1.6s" repeatCount="indefinite"/></circle>';
+    // 麻醉：細針與藥水
+    var anest = '<g opacity="0">' + during(.4, 2.4, D) + '<g transform="rotate(-20 184 104)"><rect x="180" y="40" width="8" height="40" rx="2" fill="#e6f4ff" stroke="#9aa3d8"/><rect x="181" y="58" width="6" height="20" fill="#7ec8f5" opacity=".8">' + tl("height", [[.4, 20], [2.2, 4]], D) + "</rect>" +
+      '<path d="M184 80 V 100" stroke="#e6e9ff" stroke-width="1.4"/></g>' + tag(120, 30, "1. 打局部麻醉", { size: 11.5, fill: "#7ec8f5" }) + "</g>";
+    // 主畫面的骨髓穿刺針（T 型把手）
+    var needle = '<g>' + tl(null, [[0, "0 -80"], [2.4, "0 -80"], [4.2, "0 0"], [8.6, "0 0"], [10, "0 6"], [11, "0 6"], [12.4, "0 -80"]], D, "translate") +
+      '<g opacity="0">' + during(2.2, 12.4, D) +
+      '<path d="M184 104 V 22" stroke="#dfe5fa" stroke-width="4" stroke-linecap="round"/>' +
+      '<rect x="160" y="10" width="48" height="14" rx="7" fill="#f0cf86" stroke="#b8963a"/><rect x="178" y="4" width="12" height="22" rx="3" fill="#d9dcf5"/>' +
+      // 抽吸用的針筒
+      '<g opacity="0">' + during(5, 8.6, D) + '<rect x="192" y="0" width="64" height="16" rx="3" fill="#e6f4ff" fill-opacity=".85" stroke="#9aa3d8"/>' +
+      '<rect x="194" y="2" width="0" height="12" fill="#c0283f">' + tl("width", [[5.6, 0], [8.2, 44], [8.6, 44], [8.7, 0]], D) + "</rect>" +
+      '<rect x="256" y="5" width="18" height="6" fill="#9aa3d8"/></g>' +
+      "</g></g>";
+    // 放大鏡：皮膚、脂肪、骨皮質、海綿骨與紅骨髓
+    var cells = "", r = 7;
+    for (var i = 0; i < 26; i++) { var a = i * 2.39996, d = 14 + (i * 31) % 70; cells += '<circle cx="' + (Math.cos(a) * d).toFixed(0) + '" cy="' + (Math.sin(a) * d * .6 + 40).toFixed(0) + '" r="' + (2 + i % 3) + '" fill="#ffd0d8" opacity=".55"/>'; }
+    var inner = '<rect x="-100" y="-100" width="200" height="22" fill="#f2c8b0"/><rect x="-100" y="-78" width="200" height="30" fill="#f8e2a8"/>' +
+      [-70, -40, -10, 20, 50, 80].map(function (x) { return '<circle cx="' + x + '" cy="-62" r="10" fill="none" stroke="#e8c880" stroke-width="1.5"/>'; }).join("") +
+      '<rect x="-100" y="-48" width="200" height="22" fill="#f6ecd4"/><path d="M-100 -42 H 100 M-100 -35 H 100" stroke="#e0cfa6" stroke-width="1"/>' +
+      '<rect x="-100" y="-26" width="200" height="130" fill="url(#' + k + '-blood)"/><rect x="-100" y="-26" width="200" height="130" fill="url(#' + k + '-trb)" opacity=".95"/>' + cells +
+      // 針與骨髓液、切片
+      '<g>' + tl(null, [[0, "0 -90"], [2.4, "0 -90"], [4.2, "0 0"], [8.6, "0 0"], [10, "0 46"], [11, "0 46"], [12.4, "0 -120"]], D, "translate") +
+      '<rect x="-6" y="-160" width="12" height="150" fill="url(#' + k + '-mt)"/><path d="M-6 -10 L 0 0 L 6 -10 Z" fill="#c8d0e8"/>' +
+      '<rect x="-3" y="-12" width="6" height="0" fill="#ff5a6e"><animate attributeName="height" values="0;0;150;150;0;0" keyTimes="0;' + (5.4 / D).toFixed(3) + ";" + (8.2 / D).toFixed(3) + ";" + (8.5 / D).toFixed(3) + ";" + (8.6 / D).toFixed(3) + ';1" dur="' + D + 's" repeatCount="indefinite"/><animate attributeName="y" values="-12;-12;-162;-162;-12;-12" keyTimes="0;' + (5.4 / D).toFixed(3) + ";" + (8.2 / D).toFixed(3) + ";" + (8.5 / D).toFixed(3) + ";" + (8.6 / D).toFixed(3) + ';1" dur="' + D + 's" repeatCount="indefinite"/></rect>' +
+      '<g opacity="0">' + during(10.2, 12.6, D) + '<rect x="-3.5" y="-40" width="7" height="34" rx="2" fill="#c0283f"/><path d="M-3.5 -34 H 3.5 M-3.5 -26 H 3.5 M-3.5 -18 H 3.5" stroke="#f6ecd4" stroke-width="2"/></g>' +
+      "</g>";
+    var lensG = lens(k + "-lc", 360, 168, 90, inner, "放大：骨頭裡的紅骨髓") + dash(192, 106, 276, 140);
+    var tags = '<g opacity="0">' + during(5, 8.6, D) + tag(360, 30, "2. 抽骨髓液：幾秒鐘痠、拉扯感", { size: 11.5, fill: "#ffb199" }) + "</g>" +
+      '<g opacity="0">' + during(8.6, 12.4, D) + tag(360, 30, "3. 骨髓切片：取一小段骨髓組織", { size: 11.5, fill: "#7ec8f5" }) + "</g>" +
+      '<g opacity="0">' + during(12.4, 13.8, D) + tag(360, 30, "4. 拔針後壓住止血", { size: 11.5, fill: "#7fdcaa" }) + '<rect x="172" y="94" width="26" height="20" rx="4" fill="#fff" opacity=".92"/></g>' +
+      callout(184, 112, 96, 128, "髂骨後上棘（後腰的骨盆骨）", { anchor: "middle", size: 10.5, fill: "#f0cf86" });
+    return body + bones + psis + anest + needle + lensG + tags +
+      txt(230, 324, "約 15–30 分鐘；抽骨髓液的那幾秒最有感覺", { fill: "#3b2a52", size: 12.5, weight: 700 });
   };
 
-  // 抽胸水：坐著，從背後肋骨之間抽出積水，肺重新撐開
+  /* ---------- 抽胸水：坐著前趴，從背後看；放大鏡看肋骨與血管神經 ---------- */
   TX.pleural = function (k) {
-    var D = 10, ribs = "";
-    for (var i = 0; i < 6; i++) ribs += '<path d="M120 ' + (70 + i * 28) + " C 160 " + (56 + i * 28) + " 300 " + (56 + i * 28) + " 340 " + (70 + i * 28) + '" stroke="#e9dcc2" stroke-width="5" fill="none" opacity=".45"/>';
-    var drain = "M330 210 C 380 220 400 240 410 260";
-    return '<path d="M110 50 C 140 30 320 30 350 50 L 360 250 C 300 270 160 270 100 250 Z" fill="#1b2160" stroke="#8a94e0"/>' + ribs +
-      '<path d="M150 70 C 130 90 124 170 140 220 C 170 228 200 222 214 200 L 214 80 C 200 66 170 60 150 70 Z" fill="#8fb8e8" fill-opacity=".45" stroke="#8fb8e8"/>' + txt(176, 150, "肺", { fill: "#d9ecff", size: 12, weight: 700 }) +
-      // 右側（畫面右邊）的肺被積水壓住，積水慢慢減少、肺撐開
-      '<g style="transform-origin:280px 70px"><animateTransform attributeName="transform" type="scale" values="1 .62;1 .62;1 .62;1 1;1 1;1 .62" keyTimes="0;.3;.4;.85;.95;1" dur="' + D + 's" repeatCount="indefinite"/>' +
-      '<path d="M310 70 C 330 90 336 170 320 220 C 290 228 260 222 246 200 L 246 80 C 260 66 290 60 310 70 Z" fill="#8fb8e8" fill-opacity=".45" stroke="#8fb8e8"/></g>' +
-      '<path d="M244 150 C 270 140 320 140 338 148 L 330 228 C 300 240 260 236 244 222 Z" fill="url(#' + k + '-fluid)">' + anim("opacity", "1;1;1;.08;.08;1", "0;.3;.4;.85;.95;1", D) + "</path>" +
-      '<path d="M352 196 L 318 202" stroke="#e6e9ff" stroke-width="3" stroke-linecap="round" opacity="0">' + anim("opacity", "0;0;1;1;0;0", "0;.18;.24;.88;.92;1", D) + "</path>" +
-      '<g opacity="0">' + during(2.4, 8.8, D) + '<path d="' + drain + '" stroke="#bfe6ff" stroke-width="3" fill="none"/>' + flow(drain, 4, 1.4, "#bfe6ff", 2.6) + "</g>" +
-      '<rect x="392" y="258" width="40" height="34" rx="6" fill="none" stroke="#d9dcf5"/><rect x="394" y="290" width="36" height="0" fill="url(#' + k + '-fluid)">' + anim("height", "0;0;0;28;28;0", "0;.3;.32;.85;.95;1", D) + anim("y", "290;290;290;262;262;290", "0;.3;.32;.85;.95;1", D) + "</rect>" +
-      callout(300, 190, 410, 120, "胸水", { anchor: "middle", fill: "#bfe6ff", size: 11.5 }) +
-      phase(230, 300, "1. 坐著前趴，超音波找到積水的位置", 0, .24, D) + phase(230, 300, "2. 從背後肋骨之間抽出積水，送檢查", .24, .56, D) +
-      phase(230, 300, "3. 肺重新撐開；一次不會抽太多", .56, .98, D, { fill: "#7fdcaa" });
+    var D = 12;
+    var torso = '<path d="M118 14 C 150 4 310 4 342 14 C 372 34 390 86 394 148 C 398 208 386 256 374 296 L 86 296 C 74 256 62 208 66 148 C 70 86 88 34 118 14 Z" fill="url(#' + k + '-sk)"/>';
+    function lungP(m) { var X = function (x) { return m > 0 ? x : 460 - x; }; return "M" + X(214) + " 44 C " + X(172) + " 40 " + X(128) + " 66 " + X(116) + " 118 C " + X(106) + " 170 " + X(110) + " 222 " + X(128) + " 250 C " + X(160) + " 258 " + X(198) + " 252 " + X(214) + " 240 Z"; }
+    var lungs = '<g opacity=".92"><path d="' + lungP(1) + '" fill="url(#' + k + '-lu)"/><path d="' + lungP(1) + '" fill="url(#' + k + '-alv)"/>' +
+      // 右肺（畫面右側）被積水壓扁，抽水後撐開
+      '<g><g transform="translate(0 44)"><g>' + tl(null, [[0, "1 .8"], [5.4, "1 .8"], [10.6, "1 1"], [11.7, "1 1"], [12, "1 .8"]], D, "scale") +
+      '<g transform="translate(0 -44)"><path d="' + lungP(-1) + '" fill="url(#' + k + '-lu)"/><path d="' + lungP(-1) + '" fill="url(#' + k + '-alv)"/></g></g></g></g></g>';
+    var ribs = "";
+    for (var i = 0; i < 8; i++) {
+      var y = 40 + i * 27;
+      ribs += '<path d="M216 ' + y + " C 172 " + (y - 10) + " 120 " + (y + 6) + " 96 " + (y + 38) + '" stroke="#f6ecd4" stroke-width="6" fill="none" opacity=".55" stroke-linecap="round"/>' +
+        '<path d="M244 ' + y + " C 288 " + (y - 10) + " 340 " + (y + 6) + " 364 " + (y + 38) + '" stroke="#f6ecd4" stroke-width="6" fill="none" opacity=".55" stroke-linecap="round"/>';
+    }
+    var spine = "";
+    for (var j = 0; j < 11; j++) spine += '<rect x="221" y="' + (24 + j * 25) + '" width="18" height="19" rx="5" fill="url(#' + k + '-bn)" opacity=".85"/>';
+    var scap = '<path d="M150 50 L 206 60 L 176 140 Z M310 50 L 254 60 L 284 140 Z" fill="#fff" opacity=".08" stroke="#fff" stroke-opacity=".2"/>';
+    // 積水（畫面右下），抽水時水位下降
+    var fluid = '<g><g transform="translate(0 252)"><g>' + tl(null, [[0, "1 1"], [5.4, "1 1"], [10.6, "1 .12"], [11.7, "1 .12"], [12, "1 1"]], D, "scale") +
+      '<g transform="translate(0 -252)"><path d="M246 176 C 286 168 330 172 344 184 C 350 212 346 236 334 252 C 300 258 262 254 246 242 Z" fill="url(#' + k + '-fl)"/>' +
+      '<path d="M248 178 C 286 170 328 174 342 184" stroke="#e6f6ff" stroke-width="2" fill="none" opacity=".8"><animate attributeName="opacity" values=".4;.9;.4" dur="2s" repeatCount="indefinite"/></path></g></g></g></g>';
+    var diaph = '<path d="M120 252 C 150 240 200 244 216 252 M244 252 C 260 244 310 240 340 252" stroke="#e6a0a8" stroke-width="2" fill="none" opacity=".6"/>';
+    var mark = '<g opacity="0">' + during(2.6, 11.6, D) + '<path d="M346 206 l 8 8 m0 -8 l -8 8" stroke="#7ec8f5" stroke-width="2"/></g>';
+    var needle = '<g>' + tl(null, [[0, "70 0"], [3, "70 0"], [4.4, "0 0"], [11.4, "0 0"], [11.8, "70 0"]], D, "translate") + '<g opacity="0">' + during(2.9, 11.6, D) +
+      '<path d="M336 212 L 400 206" stroke="#dfe5fa" stroke-width="3.5" stroke-linecap="round"/><rect x="398" y="199" width="18" height="13" rx="3" fill="#9aa3d8"/></g></g>';
+    var tube = "M416 206 C 432 214 436 236 428 256";
+    var drain = '<g opacity="0">' + during(4.6, 11.6, D) + '<path d="' + tube + '" stroke="#e6f4ff" stroke-width="3" fill="none" opacity=".8"/>' + flow(tube, 4, 1.2, "#bfe6ff", 2.6) + "</g>" +
+      '<rect x="408" y="256" width="40" height="40" rx="7" fill="#e6f4ff" fill-opacity=".12" stroke="#d9dcf5"/><rect x="410" y="294" width="36" height="0" rx="3" fill="url(#' + k + '-fl)">' + tl("height", [[5, 0], [10.8, 34], [11.7, 34], [11.8, 0]], D) + tl("y", [[5, 294], [10.8, 260], [11.7, 260], [11.8, 294]], D) + "</rect>";
+    // 放大鏡：胸壁剖面（左外右內），針沿下一根肋骨上緣進入
+    var inner = '<rect x="-80" y="-80" width="18" height="160" fill="#f2c8b0"/><rect x="-62" y="-80" width="30" height="160" fill="#f8e2a8"/><rect x="-32" y="-80" width="48" height="160" fill="#c86a6a" opacity=".85"/>' +
+      [-24, -12, 0, 12].map(function (x) { return '<path d="M' + x + ' -80 V 80" stroke="#e89090" stroke-width="1" opacity=".6"/>'; }).join("") +
+      '<rect x="16" y="-80" width="4" height="160" fill="#ffd0d8"/><rect x="20" y="-80" width="70" height="160" fill="url(#' + k + '-fl)"/>' +
+      '<ellipse cx="-8" cy="-36" rx="20" ry="17" fill="url(#' + k + '-bn)" stroke="#c8b07a"/><ellipse cx="-8" cy="40" rx="20" ry="17" fill="url(#' + k + '-bn)" stroke="#c8b07a"/>' +
+      '<circle cx="-14" cy="-13" r="4" fill="#5a7cc8"/><circle cx="-5" cy="-12" r="4" fill="#d0404e"/><circle cx="4" cy="-13" r="3.5" fill="#f0d070"/>' +
+      '<g>' + tl(null, [[0, "-60 0"], [3, "-60 0"], [4.4, "0 0"], [11.4, "0 0"], [11.8, "-60 0"]], D, "translate") + '<path d="M-90 14 L 40 14" stroke="#dfe5fa" stroke-width="4" stroke-linecap="round"/></g>' +
+      txt(-8, -58, "肋骨", { fill: "#5a4a2a", size: 10, weight: 700 }) + txt(14, -20, "血管神經", { fill: "#fff", size: 9, weight: 700, anchor: "start" }) + txt(56, 62, "積水", { fill: "#e6f6ff", size: 10, weight: 700 });
+    var lensG = lens(k + "-lc", 92, 214, 62, inner, "沿下一根肋骨的上緣進針") + dash(150, 200, 336, 210);
+    return torso + lungs + scap + ribs + spine + diaph + fluid + probe(352, 200, 70, 0, 2.8, D) + mark + needle + drain + lensG +
+      callout(300, 222, 300, 282, "肋膜積水", { anchor: "middle", size: 11, fill: "#bfe6ff" }) +
+      phase(230, 316, "1. 坐著前趴，超音波找積水的位置", 0, .25, D) + phase(230, 316, "2. 局部麻醉，從背後肋骨之間進針", .25, .4, D) +
+      phase(230, 316, "3. 積水流出，被壓住的肺慢慢撐開", .4, .98, D, { fill: "#7fdcaa" });
   };
 
-  // 抽腹水
+  /* ---------- 抽腹水：從正面看，腹壁像一扇窗，看見浮在腹水裡的腸子 ---------- */
   TX.ascites = function (k) {
-    var D = 10, loops = "", drain = "M300 214 C 330 238 350 252 370 264";
-    [[180, 130], [230, 120], [280, 136], [200, 175], [255, 172], [230, 210]].forEach(function (p, i) {
-      loops += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="26" ry="16" fill="#e7b48a" fill-opacity=".7" stroke="#c98a5e"><animateTransform attributeName="transform" type="translate" values="0 0;0 ' + (i % 2 ? 3 : -3) + ';0 0" dur="' + (3 + i * .3) + 's" repeatCount="indefinite"/></ellipse>';
-    });
-    return '<g style="transform-origin:230px 160px"><animateTransform attributeName="transform" type="scale" values="1.18 1;1.18 1;1.18 1;1 1;1 1;1.18 1" keyTimes="0;.3;.38;.85;.95;1" dur="' + D + 's" repeatCount="indefinite"/>' +
-      '<path d="M130 70 C 160 50 300 50 330 70 C 352 120 352 210 320 250 C 280 272 180 272 140 250 C 108 210 108 120 130 70 Z" fill="#1b2160" stroke="#8a94e0"/>' +
-      '<path d="M140 80 C 170 66 290 66 320 80 C 338 120 338 210 312 240 C 276 258 184 258 148 240 C 122 210 122 120 140 80 Z" fill="url(#' + k + '-fluid)">' + anim("opacity", "1;1;1;.15;.15;1", "0;.3;.38;.85;.95;1", D) + "</path></g>" +
-      loops +
-      '<g opacity="0">' + during(2.6, 8.8, D) + '<path d="' + drain + '" stroke="#ffe39a" stroke-width="3" fill="none"/>' + flow(drain, 4, 1.4, "#ffe39a", 2.6) + "</g>" +
-      '<rect x="356" y="262" width="56" height="34" rx="8" fill="none" stroke="#d9dcf5"/><rect x="358" y="294" width="52" height="0" fill="#f0d27a" opacity=".8">' + anim("height", "0;0;0;28;28;0", "0;.3;.32;.85;.95;1", D) + anim("y", "294;294;294;266;266;294", "0;.3;.32;.85;.95;1", D) + "</rect>" +
-      callout(150, 200, 70, 230, "腹水", { anchor: "middle", fill: "#bfe6ff", size: 11.5 }) + callout(205, 150, 80, 110, "腸子", { anchor: "middle", fill: "#f0c9a8", size: 11.5 }) +
-      phase(230, 26, "1. 平躺，超音波找位置（常在下腹部）", 0, .26, D) + phase(230, 26, "2. 細針或細管把腹水引流出來", .26, .56, D) +
-      phase(230, 26, "3. 肚子消下去，比較吃得下、呼吸也順", .56, .98, D, { fill: "#7fdcaa" });
+    var D = 12;
+    var win = "M128 46 C 196 34 264 34 332 46 C 354 104 362 182 348 252 C 300 274 160 274 112 252 C 98 182 106 104 128 46 Z";
+    var gut = "M156 116 C 176 98 206 100 214 120 S 252 140 262 118 S 304 98 312 122 C 320 146 292 158 270 150 S 232 140 222 160 S 182 178 162 162 C 142 150 140 182 160 192 S 208 196 220 212 S 266 230 288 212 S 320 196 316 222";
+    var loops = '<g><animateTransform attributeName="transform" type="translate" values="0 0;0 3;0 0" dur="3.6s" repeatCount="indefinite"/>' +
+      '<path d="' + gut + '" stroke="#a85a4e" stroke-width="21" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + gut + '" stroke="url(#' + k + '-bw)" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="' + gut + '" stroke="#c87868" stroke-width="16" stroke-dasharray="1.5 7" fill="none" opacity=".45"/>' +
+      '<path d="' + gut + '" stroke="#fff6f0" stroke-width="3" fill="none" stroke-linecap="round" opacity=".6" transform="translate(-2 -4)"/></g>';
+    var colon = '<path d="M130 250 V 110 C 130 84 150 76 170 76 H 290 C 312 76 330 86 330 110 V 238 C 330 254 312 262 296 262" stroke="#c89068" stroke-width="16" fill="none" opacity=".75" stroke-linecap="round"/>' +
+      '<path d="M130 250 V 110 C 130 84 150 76 170 76 H 290 C 312 76 330 86 330 110 V 238" stroke="#f0c8a0" stroke-width="2" stroke-dasharray="2 12" fill="none"/>';
+    var liver = '<path d="M126 48 C 170 36 236 38 258 52 C 250 76 200 86 146 84 C 130 74 124 60 126 48 Z" fill="url(#' + k + '-lv)"/>';
+    // 腹水：水位由上往下降
+    var fluid = '<clipPath id="' + k + '-wc"><path d="' + win + '"/></clipPath><g clip-path="url(#' + k + '-wc)"><rect x="90" y="60" width="290" height="230" fill="url(#' + k + '-fl)" opacity=".42">' +
+      tl("y", [[0, 60], [5, 60], [10.6, 236], [11.7, 236], [12, 60]], D) + "</rect>" +
+      '<rect x="90" y="60" width="290" height="3" fill="#e6f6ff" opacity=".9">' + tl("y", [[0, 60], [5, 60], [10.6, 236], [11.7, 236], [12, 60]], D) + "</rect></g>";
+    var belly = '<g><g transform="translate(230 0)"><g>' + tl(null, [[0, "1.14 1"], [5, "1.14 1"], [10.6, "1 1"], [11.7, "1 1"], [12, "1.14 1"]], D, "scale") + '<g transform="translate(-230 0)">' +
+      '<path d="M108 0 L 352 0 C 358 40 372 82 384 132 C 398 192 394 252 372 300 L 88 300 C 66 252 62 192 76 132 C 88 82 102 40 108 0 Z" fill="url(#' + k + '-sk)"/>' +
+      '<path d="' + win + '" fill="#2a1a38"/><g clip-path="url(#' + k + '-wc)">' + colon + loops + liver + "</g>" + fluid +
+      '<path d="' + win + '" fill="none" stroke="#f0cf86" stroke-width="2" stroke-dasharray="6 5" opacity=".7"/>' +
+      "</g></g></g></g>";
+    var needle = '<g>' + tl(null, [[0, "60 10"], [3, "60 10"], [4.4, "0 0"], [11.4, "0 0"], [11.8, "60 10"]], D, "translate") + '<g opacity="0">' + during(2.9, 11.6, D) +
+      '<path d="M322 236 L 388 248" stroke="#dfe5fa" stroke-width="3.5" stroke-linecap="round"/><rect x="386" y="242" width="16" height="12" rx="3" fill="#9aa3d8"/></g></g>';
+    var tube = "M402 248 C 420 252 428 262 428 276";
+    var drain = '<g opacity="0">' + during(4.6, 11.6, D) + '<path d="' + tube + '" stroke="#fff3c4" stroke-width="3" fill="none" opacity=".8"/>' + flow(tube, 3, 1.1, "#ffe39a", 2.6) + "</g>" +
+      '<rect x="402" y="276" width="52" height="38" rx="8" fill="#fff" fill-opacity=".1" stroke="#d9dcf5"/><rect x="404" y="312" width="48" height="0" rx="3" fill="#f0d27a" opacity=".85">' + tl("height", [[5, 0], [10.8, 32], [11.7, 32], [11.8, 0]], D) + tl("y", [[5, 312], [10.8, 280], [11.7, 280], [11.8, 312]], D) + "</rect>";
+    return belly + probe(318, 226, -60, 0, 2.8, D) + needle + drain +
+      callout(160, 230, 46, 210, "腹水", { anchor: "middle", size: 11.5, fill: "#bfe6ff" }) + callout(162, 162, 46, 150, "腸子", { anchor: "middle", size: 11.5, fill: "#f6ccc0" }) + callout(150, 64, 46, 40, "肝臟", { anchor: "middle", size: 11.5, fill: "#f0b0a0" }) +
+      phase(230, 318, "1. 平躺，超音波找安全的位置（常在下腹部）", 0, .25, D) + phase(230, 318, "2. 局部麻醉，細針或細管放進腹腔", .25, .4, D) +
+      phase(230, 318, "3. 腹水流出，肚子消下去，比較吃得下", .4, .98, D, { fill: "#7fdcaa" });
   };
 
-  // 膽道：PTCD 從體外引流、ERBD 從腸子裡放支架
-  function biliary(k, mode) {
-    var D = 11;
-    var liver = '<path d="M50 70 C 80 30 230 28 300 50 C 330 60 336 90 316 110 C 280 140 220 150 170 162 C 120 172 70 160 52 130 C 42 112 42 88 50 70 Z" fill="#b0614f" stroke="#e0907a" stroke-width="1.5"/>';
-    var ducts = '<g stroke="url(#' + k + '-bile)" stroke-linecap="round" fill="none">' +
-      '<path d="M90 90 C 130 100 160 120 190 150 M140 70 C 160 100 175 120 190 150 M250 70 C 230 100 210 120 194 150 M290 90 C 250 110 220 130 196 150" stroke-width="8"/>' +
-      '<path d="M194 150 V 196" stroke-width="10"/></g>' +
-      '<path d="M194 230 V 262" stroke="#9fc24a" stroke-width="6" stroke-linecap="round"/>' +
-      '<ellipse cx="244" cy="184" rx="18" ry="11" fill="#9fc24a" opacity=".85" transform="rotate(-25 244 184)"/>';
-    var tumor = '<ellipse cx="194" cy="212" rx="17" ry="20" fill="#b07ae0" opacity=".85"/>' + txt(150, 216, "腫瘤", { fill: "#d9b8ff", size: 11, anchor: "end" });
-    var duod = '<path d="M330 214 C 330 286 260 292 210 286 C 168 282 150 268 140 252" stroke="#e8a0a0" stroke-width="22" fill="none" stroke-linecap="round" opacity=".75"/>' + txt(380, 268, "十二指腸", { fill: "#f0b0b0", size: 11 });
-    var jaundice = '<g opacity="0">' + during(.2, 3.6, D) + tag(330, 160, "膽汁積在肝裡→黃疸", { size: 11.5, fill: "#e8e07a" }) + "</g>";
-    var tool, flowPath, steps;
+  /* ---------- 膽道：PTCD 從體外引流、ERBD 從腸子裡放支架 ---------- */
+  function biliary2(k, mode) {
+    var D = 12;
+    var liverP = "M24 92 C 30 52 92 28 170 30 C 250 32 330 36 390 58 C 420 70 424 92 398 104 C 360 120 300 128 250 140 C 222 148 204 158 180 172 C 140 188 94 186 62 170 C 32 156 18 128 24 92 Z";
+    var liver = '<g filter="url(#' + k + '-sh)"><path d="' + liverP + '" fill="url(#' + k + '-lv)"/></g>' +
+      '<path d="M60 64 C 110 40 200 38 260 44" stroke="#f4a88c" stroke-width="6" fill="none" opacity=".35" stroke-linecap="round"/>' +
+      '<path d="M262 40 C 252 80 244 110 236 140" stroke="#6e2a20" stroke-width="1.5" fill="none" opacity=".6"/>';
+    var br = ["M66 108 C 108 120 150 140 194 156", "M96 66 C 130 98 162 128 196 154", "M150 52 C 170 90 184 122 198 152",
+      "M372 74 C 304 98 252 128 206 156", "M306 56 C 274 98 242 128 204 154", "M248 46 C 236 90 222 124 202 152"];
+    var ducts = '<g>' + br.map(function (d) { return '<path d="' + d + '" stroke="#5a7a18" stroke-width="10" fill="none" stroke-linecap="round"/><path d="' + d + '" stroke="url(#' + k + '-bile)" stroke-width="6.5" fill="none" stroke-linecap="round"/>'; }).join("") +
+      '<path d="M200 156 C 201 178 202 196 201 212" stroke="#5a7a18" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M200 156 C 201 178 202 196 201 212" stroke="url(#' + k + '-bile)" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M200 240 C 198 248 194 254 188 258" stroke="#8aac2a" stroke-width="6" fill="none" stroke-linecap="round"/>' +
+      // 顯影劑：膽管亮起來
+      '<g opacity="0">' + (mode === "ptcd" ? during(4.4, 6, D) : during(4.6, 6.2, D)) + br.map(function (d) { return '<path d="' + d + '" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" filter="url(#' + k + '-gl)"/>'; }).join("") + "</g>" +
+      "</g>";
+    var gb = '<path d="M158 168 C 136 166 124 186 132 206 C 140 226 168 228 178 210 C 186 194 188 182 196 176" fill="url(#' + k + '-bile)" stroke="#5a7a18" stroke-width="1.5"/>';
+    var stomach = '<path d="M300 158 C 352 140 440 146 456 186 C 466 216 432 240 392 228 C 358 218 330 204 300 198 Z" fill="#e8a0a8" opacity=".18"/>';
+    var duo = "M302 198 C 252 194 198 198 178 222 C 162 246 166 282 196 300 C 236 318 316 308 362 288";
+    var duod = '<path d="' + duo + '" stroke="#b8707a" stroke-width="30" fill="none" stroke-linecap="round"/><path d="' + duo + '" stroke="url(#' + k + '-bw)" stroke-width="24" fill="none" stroke-linecap="round"/>' +
+      '<path d="' + duo + '" stroke="#c8808a" stroke-width="24" stroke-dasharray="2 9" fill="none" opacity=".5"/>' +
+      '<circle cx="186" cy="258" r="4" fill="#9a4a5a"/>';
+    var panc = '<path d="M210 236 C 228 222 262 226 290 230 C 330 234 372 224 410 214 C 432 208 446 222 434 236 C 412 256 362 262 320 266 C 282 270 250 282 226 276 C 202 270 194 252 210 236 Z" fill="url(#' + k + '-pc)" stroke="#c09060" stroke-width="1.2"/>' +
+      [[250, 244], [290, 248], [330, 246], [370, 238], [404, 228], [240, 264], [280, 262]].map(function (p) { return '<path d="M' + (p[0] - 8) + " " + p[1] + " q 8 -8 16 0" + '" stroke="#c09060" stroke-width="1.2" fill="none" opacity=".7"/>'; }).join("");
+    var tumor = '<path d="M184 214 C 186 200 210 198 220 208 C 230 218 226 238 214 244 C 200 250 182 240 184 226 Z" fill="url(#' + k + '-tm)" stroke="#d8b8ff" stroke-width="1"/>' +
+      '<circle cx="198" cy="216" r="2.5" fill="#5a2a8a" opacity=".6"/><circle cx="212" cy="230" r="2" fill="#5a2a8a" opacity=".6"/>';
+    var jaund = '<g opacity="0">' + during(.2, 3.2, D) + tag(330, 22, "膽汁出不去，膽管脹大 → 黃疸", { size: 11.5, fill: "#e8e07a", stroke: "#e8e07a" }) + "</g>";
+    var labels = callout(140, 200, 70, 214, "膽囊", { size: 10.5, fill: "#c8e06a" }) + callout(220, 240, 254, 300 - 2, "腫瘤", { size: 10.5, fill: "#d9b8ff" }) +
+      tag(400, 256, "胰臟", { size: 10.5, fill: "#f8dcb0" }) + tag(110, 296, "十二指腸", { size: 10.5, fill: "#f6b8c0" }) + tag(330, 82, "肝臟", { size: 11, fill: "#f8c0a8" });
+    var anat = stomach + liver + gb + ducts + duod + panc + tumor;
     if (mode === "ptcd") {
-      var cath = "M150 116 C 110 112 60 110 0 100";
-      tool = '<g opacity="0">' + during(3.6, 10.8, D) + '<path d="M150 116 C 110 112 60 110 -10 100" stroke="#e6e9ff" stroke-width="3.5" fill="none"/>' +
-        '<path d="M-10 100 C -30 140 -30 200 -10 240" stroke="#e6e9ff" stroke-width="3" fill="none"/>' + flow(cath + " C -30 140 -30 200 -10 240", 5, 2.4, "#c8e06a", 2.8) +
-        '<rect x="-34" y="236" width="48" height="56" rx="8" fill="#9fc24a" fill-opacity=".35" stroke="#c8e06a"/>' + txt(-10, 306, "引流袋", { fill: "#c8e06a", size: 11 }) + "</g>" +
-        '<path d="M20 20 V 300" stroke="' + SKIN2 + '" stroke-width="6" opacity=".6"/>' + txt(30, 30, "皮膚", { fill: SKIN, size: 10.5, anchor: "start" });
-      steps = phase(200, 20, "1. 膽管被腫瘤堵住，膽汁流不出去", 0, .32, D) + phase(200, 20, "2. 從右側肋骨間，穿過肝臟放入引流管", .32, .62, D) + phase(200, 20, "3. 膽汁流到體外的引流袋，黃疸慢慢退", .62, .98, D, { fill: "#7fdcaa" });
-      return svg("-50 0 520 320", "經皮穿肝膽道引流（PTCD）示意：腫瘤堵住膽管，從右側腹部皮膚穿過肝臟放入引流管，把膽汁引流到體外的引流袋", "<defs>" + defs(k) + "</defs>" + liver + ducts + duod + tumor + tool + jaundice + steps, "care-fig");
+      var ribs = "";
+      for (var i = 0; i < 4; i++) ribs += '<path d="M-40 ' + (58 + i * 36) + " C 20 " + (40 + i * 36) + " 90 " + (46 + i * 36) + " 140 " + (70 + i * 36) + '" stroke="#f6ecd4" stroke-width="8" fill="none" opacity=".35" stroke-linecap="round"/>';
+      var wall = '<path d="M-36 0 C -46 110 -46 220 -34 330 L -14 330 C -26 220 -26 110 -16 0 Z" fill="url(#' + k + '-sk)"/><path d="M-16 0 C -26 110 -26 220 -14 330" stroke="#c86a6a" stroke-width="4" fill="none" opacity=".7"/>';
+      var cath = "M-50 118 L -18 118 C 30 118 80 122 120 134 C 150 144 176 150 192 156 C 204 160 210 150 202 144 C 196 140 188 146 192 152";
+      var rev = "M192 152 C 176 150 150 144 120 134 C 80 122 30 118 -18 118 L -50 118 C -66 140 -76 190 -78 236";
+      var needle = '<g>' + tl(null, [[0, "-130 0"], [3.2, "-130 0"], [4.4, "0 0"], [5.6, "0 0"], [6, "-130 0"]], D, "translate") + '<g opacity="0">' + during(3.1, 5.8, D) +
+        '<path d="M-40 117 L 130 132" stroke="#dfe5fa" stroke-width="3" stroke-linecap="round"/><rect x="-56" y="110" width="16" height="13" rx="3" fill="#9aa3d8"/></g></g>';
+      var tube = '<path d="' + cath + '" stroke="#e6e9ff" stroke-width="3.5" fill="none" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100">' + tl("stroke-dashoffset", [[5.4, 100], [7.4, 0], [11.7, 0], [11.8, 100]], D) + "</path>" +
+        '<g opacity="0">' + during(7.2, 11.7, D) + '<path d="M-50 118 C -66 140 -76 190 -78 236" stroke="#e6e9ff" stroke-width="3" fill="none"/>' +
+        '<rect x="-100" y="236" width="44" height="64" rx="9" fill="#c8e06a" fill-opacity=".12" stroke="#c8e06a"/>' + "</g>" +
+        '<rect x="-98" y="298" width="40" height="0" rx="4" fill="url(#' + k + '-bile)">' + tl("height", [[7.6, 0], [11.4, 44], [11.7, 44], [11.8, 0]], D) + tl("y", [[7.6, 298], [11.4, 254], [11.7, 254], [11.8, 298]], D) + "</rect>" +
+        stream(rev, 6, 2.2, "#d8ec7a", 2.8, 7.6, 11.6, D);
+      return svg("-110 0 590 330", "經皮穿肝膽道引流（PTCD）示意：腫瘤堵住膽管，在超音波與 X 光導引下，從右側肋骨間穿過肝臟放入引流管，膽汁流到體外的引流袋",
+        "<defs>" + defs2(k) + "</defs>" + anat + ribs + wall + needle + tube + jaund + labels +
+        tag(-78, 316, "引流袋", { size: 10.5, fill: "#c8e06a" }) +
+        '<g opacity="0">' + during(3.2, 7.4, D) + tag(330, 22, "超音波與 X 光導引，從右側肋骨間進針", { size: 11.5, fill: "#7ec8f5", stroke: "#7ec8f5" }) + "</g>" +
+        '<g opacity="0">' + during(7.6, 11.7, D) + tag(330, 22, "膽汁流到體外的引流袋，黃疸慢慢退", { size: 11.5, fill: "#7fdcaa", stroke: "#7fdcaa" }) + "</g>", "care-fig");
     }
-    flowPath = "M194 150 V 230 C 196 254 200 266 206 278";
-    tool = '<g opacity="0">' + during(3.4, 10.8, D) + '<path d="M470 40 C 420 60 380 100 360 150 C 340 200 340 230 300 250" stroke="#2a2f60" stroke-width="12" fill="none" stroke-linecap="round"/>' +
-      '<path d="M470 40 C 420 60 380 100 360 150 C 340 200 340 230 300 250" stroke="#9aa3d8" stroke-width="3" fill="none"/>' + txt(474, 204, "內視鏡（從嘴巴、經過胃）", { fill: "#9aa3d8", size: 10.5, anchor: "end" }) + "</g>" +
-      '<g opacity="0">' + during(6, 10.8, D) + '<rect x="186" y="184" width="16" height="86" rx="4" fill="#d9dcf5" opacity=".9"/>' +
-      [190, 200, 210, 220, 230, 240, 250, 260].map(function (y) { return '<path d="M186 ' + y + ' H 202" stroke="#8a94c8" stroke-width="1"/>'; }).join("") + flow(flowPath, 5, 2, "#c8e06a", 2.8) + "</g>" +
-      '<g opacity="0">' + during(6.4, 10.8, D) + tag(330, 160, "支架撐開，膽汁流進腸子", { size: 11.5, fill: "#7fdcaa" }) + "</g>";
-    steps = phase(230, 20, "1. 膽管被腫瘤堵住，膽汁流不出去", 0, .3, D) + phase(230, 20, "2. 內視鏡從嘴巴經過胃，到十二指腸", .3, .54, D) + phase(230, 20, "3. 放入支架，膽汁流進腸子，身上沒有管子", .54, .98, D, { fill: "#7fdcaa" });
-    return svg("0 0 480 320", "內視鏡膽道支架（ERBD）示意：腫瘤堵住膽管，內視鏡從嘴巴經過胃到十二指腸，放入支架撐開阻塞，膽汁流進腸子", "<defs>" + defs(k) + "</defs>" + liver + ducts + duod + tumor + tool + jaundice + steps, "care-fig");
+    var scope = "M480 112 C 446 132 412 160 384 184 C 356 206 316 200 278 200 C 238 200 204 214 192 248";
+    var scopeG = '<path d="' + scope + '" stroke="#1e2242" stroke-width="15" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100">' + tl("stroke-dashoffset", [[2.8, 100], [4.8, 0], [10.4, 0], [11.6, 100]], D) + "</path>" +
+      '<path d="' + scope + '" stroke="#7a84c0" stroke-width="3" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100">' + tl("stroke-dashoffset", [[2.8, 100], [4.8, 0], [10.4, 0], [11.6, 100]], D) + "</path>" +
+      '<g opacity="0">' + during(4.8, 10.4, D) + '<circle cx="192" cy="250" r="10" fill="url(#' + k + '-glow)"/></g>';
+    var stentG = '<g opacity="0">' + during(5.8, 11.7, D) + '<g>' + tl(null, [[0, "0 40"], [5.8, "0 40"], [7.4, "0 0"]], D, "translate") +
+      '<path d="M188 262 C 196 250 201 230 201 172" stroke="#2a7ac8" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M188 262 C 196 250 201 230 201 172" stroke="#8ad0ff" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M201 182 l 6 -6 M199 252 l -6 6" stroke="#2a7ac8" stroke-width="3"/></g></g>';
+    var bileFlow = stream("M201 160 C 201 200 200 236 190 258 C 186 266 180 270 172 276", 5, 1.8, "#d8ec7a", 2.8, 7.6, 11.6, D);
+    return svg("0 0 480 330", "內視鏡膽道支架（ERBD）示意：腫瘤堵住膽管，十二指腸鏡從嘴巴經過胃到十二指腸，打顯影劑看清楚狹窄，放入支架撐開，膽汁流進腸子",
+      "<defs>" + defs2(k) + "</defs>" + anat + scopeG + stentG + bileFlow + jaund + labels +
+      '<g opacity="0">' + during(3.2, 7.4, D) + tag(330, 22, "十二指腸鏡從嘴巴經過胃，打顯影劑", { size: 11.5, fill: "#7ec8f5", stroke: "#7ec8f5" }) + "</g>" +
+      '<g opacity="0">' + during(7.6, 11.7, D) + tag(330, 22, "支架撐開狹窄，膽汁流進腸子", { size: 11.5, fill: "#7fdcaa", stroke: "#7fdcaa" }) + "</g>" +
+      txt(452, 100, "內視鏡", { fill: "#9aa3d8", size: 10.5, anchor: "end" }), "care-fig");
   }
 
-  // 支架：腫瘤讓管道變窄，支架撐開
-  function stent(k, kind) {
-    var D = 10;
-    var C = { esophagus: ["#e8a0a8", "食道", "食物", "#ffe39a"], airway: ["#9fc8f0", "氣管", "空氣", "#d9f0ff"], colon: ["#e7b48a", "大腸", "糞便、氣體", "#c8a070"] }[kind] || ["#e8a0a8", "", "", "#fff"];
-    var wall = '<path d="M0 90 C 120 86 340 86 460 90 M0 210 C 120 214 340 214 460 210" stroke="' + C[0] + '" stroke-width="16" fill="none" opacity=".85"/>';
-    if (kind === "airway") for (var i = 0; i < 12; i++) wall += '<rect x="' + (12 + i * 38) + '" y="82" width="12" height="16" rx="3" fill="#e6f4ff" opacity=".55"/><rect x="' + (12 + i * 38) + '" y="202" width="12" height="16" rx="3" fill="#e6f4ff" opacity=".55"/>';
-    if (kind === "colon") for (var j = 0; j < 7; j++) wall += '<path d="M' + (30 + j * 66) + " 98 C " + (40 + j * 66) + " 118 " + (40 + j * 66) + " 182 " + (30 + j * 66) + ' 202" stroke="' + C[0] + '" stroke-opacity=".35" stroke-width="3" fill="none"/>';
-    // 腫瘤：上下兩塊，長在管壁上；支架撐開時被壓扁、推回管壁
-    var tumor = function (y, dir) {
-      return '<g transform="translate(0 ' + y + ')"><g><animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 .38;1 .38;1 1" keyTimes="0;.5;.62;.95;1" dur="' + D + 's" repeatCount="indefinite"/>' +
-        '<path d="M166 0 C 188 ' + (dir * 66) + " 272 " + (dir * 66) + ' 294 0 Z" fill="#b07ae0" opacity=".88"/></g></g>';
-    };
-    var mesh = "";
-    for (var m = 0; m < 12; m++) { var x = 170 + m * 10; mesh += '<path d="M' + x + " 116 L " + (x + 10) + " 150 L " + x + ' 184" stroke="#e6e9ff" stroke-width="1.6" fill="none"/>'; }
-    var st = '<g opacity="0">' + during(2.4, 9.8, D) + '<g style="transform-origin:230px 150px"><animateTransform attributeName="transform" type="scale" values="1 .18;1 .18;1 .18;1 1;1 1;1 .18" keyTimes="0;.24;.5;.62;.95;1" dur="' + D + 's" repeatCount="indefinite"/>' +
-      '<g><animateTransform attributeName="transform" type="translate" values="-260 0;-260 0;0 0;0 0;0 0;-260 0" keyTimes="0;.24;.46;.62;.95;1" dur="' + D + 's" repeatCount="indefinite"/>' +
-      '<rect x="166" y="116" width="128" height="68" rx="8" fill="#d9dcf5" fill-opacity=".12" stroke="#e6e9ff" stroke-width="2"/>' + mesh + "</g></g></g>";
-    var items = "";
-    for (var p = 0; p < 5; p++) items += '<g opacity="0">' + during(6.4, 9.8, D) + '<circle r="' + (kind === "airway" ? 4 : 8) + '" fill="' + C[3] + '" opacity=".85"><animateMotion dur="2.6s" begin="' + (-p * .52) + 's" repeatCount="indefinite" path="M-10 150 H 470"/></circle></g>';
-    var label = { esophagus: "吞得下", airway: "呼吸順", colon: "排得出" }[kind];
-    return wall + tumor(98, 1) + tumor(202, -1) + st + items +
-      tag(60, 60, C[1], { size: 12, fill: C[0] }) +
-      '<g opacity="0">' + during(.2, 2.4, D) + tag(230, 254, "腫瘤讓" + C[1] + "變窄，" + C[2] + "過不去", { size: 11.5, fill: "#d9b8ff" }) + "</g>" +
-      '<g opacity="0">' + during(6.4, 9.8, D) + tag(230, 254, "支架撐開，" + label, { size: 12, fill: "#7fdcaa" }) + "</g>" +
-      phase(230, 30, "1. 腫瘤讓管道變窄", 0, .24, D) + phase(230, 30, "2. 內視鏡把收起來的支架送到狹窄處", .24, .6, D) + phase(230, 30, "3. 支架撐開，" + C[2] + "能通過", .6, .98, D, { fill: "#7fdcaa" });
+  /* ---------- 支架：剖開的管道、長在管壁上的腫瘤、一段一段撐開的金屬網 ---------- */
+  function stent2(k, kind) {
+    var D = 12;
+    var C = {
+      esophagus: { w: ["#f2b6be", "#b0606e"], l: ["#2a0e18", "#6a2a3a"], f: "#f6c4ca", name: "食道", what: "食物", dot: "#ffe39a", good: "吞得下", r: 9 },
+      airway: { w: ["#f0b8be", "#b8707a"], l: ["#0c1630", "#26406a"], f: "#f6efe2", name: "氣管", what: "空氣", dot: "#d9f0ff", good: "呼吸順", r: 4 },
+      colon: { w: ["#f0c49c", "#b07850"], l: ["#241008", "#5a3420"], f: "#f6d0b0", name: "大腸", what: "糞便、氣體", dot: "#c89a64", good: "排得出", r: 8 }
+    }[kind];
+    var g = '<linearGradient id="' + k + '-wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.w[0] + '"/><stop offset="1" stop-color="' + C.w[1] + '"/></linearGradient>' +
+      '<linearGradient id="' + k + '-wb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.w[1] + '"/><stop offset="1" stop-color="' + C.w[0] + '"/></linearGradient>' +
+      '<linearGradient id="' + k + '-lm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + C.l[0] + '"/><stop offset=".5" stop-color="' + C.l[1] + '"/><stop offset="1" stop-color="' + C.l[0] + '"/></linearGradient>' +
+      '<linearGradient id="' + k + '-ms" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="200"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#e6ecff"/><stop offset=".8" stop-color="#8a94c0"/><stop offset="1" stop-color="#c8d0f0"/></linearGradient>' +
+      '<linearGradient id="' + k + '-sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>';
+    // 管腔後壁與皺褶
+    var back = '<rect x="-10" y="96" width="480" height="108" fill="url(#' + k + '-lm)"/>';
+    if (kind === "esophagus") back += [116, 134, 166, 184].map(function (y) { return '<path d="M-10 ' + y + " C 80 " + (y - 4) + " 160 " + (y + 4) + " 240 " + y + " S 400 " + (y - 4) + " 470 " + y + '" stroke="' + C.f + '" stroke-width="2" fill="none" opacity=".22"/>'; }).join("");
+    if (kind === "colon") for (var h = 0; h < 8; h++) back += '<path d="M' + (20 + h * 62) + " 96 C " + (36 + h * 62) + " 130 " + (36 + h * 62) + " 170 " + (20 + h * 62) + ' 204" stroke="' + C.f + '" stroke-width="4" fill="none" opacity=".3"/>';
+    if (kind === "airway") for (var a = 0; a < 14; a++) back += '<rect x="' + (4 + a * 34) + '" y="96" width="14" height="108" rx="6" fill="' + C.f + '" opacity=".14"/>';
+    var walls = '<path d="M-10 62 C 120 58 340 58 470 62 L 470 96 L -10 96 Z" fill="url(#' + k + '-wt)"/><path d="M-10 238 C 120 242 340 242 470 238 L 470 204 L -10 204 Z" fill="url(#' + k + '-wb)"/>' +
+      '<path d="M-10 64 C 120 60 340 60 470 64" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none"/>' +
+      '<path d="M-10 96 H 470 M-10 204 H 470" stroke="' + C.w[1] + '" stroke-width="2"/>';
+    if (kind === "airway") for (var b = 0; b < 14; b++) walls += '<rect x="' + (4 + b * 34) + '" y="64" width="14" height="30" rx="5" fill="' + C.f + '" opacity=".85"/><rect x="' + (4 + b * 34) + '" y="206" width="14" height="30" rx="5" fill="' + C.f + '" opacity=".85"/>';
+    if (kind === "colon") for (var c = 0; c < 8; c++) walls += '<path d="M' + (20 + c * 62) + " 60 v 36 M" + (20 + c * 62) + ' 204 v 36" stroke="' + C.w[1] + '" stroke-width="3" opacity=".6"/>';
+    // 腫瘤：上下兩團凹凸不平的腫塊，支架撐開時被壓回管壁
+    function lump(yb, s) {
+      var Y = function (dy) { return yb + dy * s; };
+      var d = "M156 " + yb + " C 162 " + Y(16) + " 172 " + Y(22) + " 182 " + Y(30) + " C 190 " + Y(44) + " 204 " + Y(50) + " 216 " + Y(44) + " C 226 " + Y(52) + " 242 " + Y(52) + " 252 " + Y(44) +
+        " C 264 " + Y(48) + " 278 " + Y(38) + " 284 " + Y(26) + " C 292 " + Y(18) + " 298 " + Y(10) + " 304 " + yb + " Z";
+      return '<g transform="translate(0 ' + yb + ')"><g>' + tl(null, [[0, "1 1"], [5, "1 1"], [8, "1 .36"], [11.7, "1 .36"], [12, "1 1"]], D, "scale") + '<g transform="translate(0 ' + (-yb) + ')">' +
+        '<path d="' + d + '" fill="url(#' + k + '-tm)" stroke="#e0c8ff" stroke-width="1"/>' +
+        [[196, 30], [230, 36], [262, 30], [212, 18], [248, 20]].map(function (p) { return '<circle cx="' + p[0] + '" cy="' + Y(p[1]) + '" r="3" fill="#4a1a7a" opacity=".45"/>'; }).join("") +
+        "</g></g></g>";
+    }
+    // 撐開後的支架（兩端喇叭口）與金屬網
+    var outline = "M138 100 C 146 100 150 112 162 112 L 298 112 C 310 112 314 100 322 100 L 322 200 C 314 200 310 188 298 188 L 162 188 C 150 188 146 200 138 200 Z";
+    var lat = "";
+    for (var i = -12; i < 26; i++) { var x0 = 120 + i * 11; lat += "M" + x0 + " 96 L " + (x0 + 108) + " 204 M" + (x0 + 108) + " 96 L " + x0 + " 204 "; }
+    var expanded = '<clipPath id="' + k + '-so"><path d="' + outline + '"/></clipPath>' +
+      '<clipPath id="' + k + '-rv"><rect x="322" y="90" width="0" height="120">' + tl("x", [[0, 322], [5, 322], [8, 136], [11.7, 136], [12, 322]], D) + tl("width", [[0, 0], [5, 0], [8, 190], [11.7, 190], [12, 0]], D) + "</rect></clipPath>" +
+      '<g clip-path="url(#' + k + '-rv)"><path d="' + outline + '" fill="#fff" fill-opacity=".08"/>' +
+      '<g clip-path="url(#' + k + '-so)"><path d="' + lat + '" stroke="url(#' + k + '-ms)" stroke-width="1.8" fill="none"/></g>' +
+      '<path d="' + outline + '" fill="url(#' + k + '-sf)" stroke="url(#' + k + '-ms)" stroke-width="2"/>' +
+      '<ellipse cx="138" cy="150" rx="6" ry="50" fill="none" stroke="#e6ecff" stroke-width="2"/><ellipse cx="322" cy="150" rx="6" ry="50" fill="none" stroke="#e6ecff" stroke-width="2"/></g>';
+    // 輸送導管與收起來的支架
+    var packed = "";
+    for (var p = 0; p < 30; p++) { var px = 140 + p * 6; packed += "M" + px + " 143 L " + (px + 6) + " 157 M" + (px + 6) + " 143 L " + px + " 157 "; }
+    var delivery = '<g>' + tl(null, [[0, "-360 0"], [2.4, "-360 0"], [4.8, "0 0"], [8.2, "0 0"], [9.4, "-420 0"], [12, "-420 0"]], D, "translate") +
+      '<rect x="-200" y="143" width="340" height="14" rx="7" fill="#6a74b0"/><rect x="-200" y="145" width="340" height="3" fill="#b8c0e8" opacity=".7"/>' +
+      '<clipPath id="' + k + '-pk"><rect x="136" y="130" width="190" height="40">' + tl("width", [[0, 190], [5, 190], [8, 0], [11.7, 0], [12, 190]], D) + "</rect></clipPath>" +
+      '<g clip-path="url(#' + k + '-pk)"><rect x="136" y="141" width="188" height="18" rx="5" fill="#8a94c0"/><path d="' + packed + '" stroke="#f0f4ff" stroke-width="1.2"/></g>' +
+      '<path d="M322 141 L 346 150 L 322 159 Z" fill="#c8d0f0"/></g>' +
+      '<g opacity="0">' + during(2.2, 9.6, D) + '<path d="M-10 150 H 470" stroke="#e6e9ff" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/></g>';
+    // 食物／空氣／糞便：先卡住，撐開後順利通過
+    var stuck = "", pass = "";
+    for (var q = 0; q < 4; q++) stuck += '<circle r="' + C.r + '" fill="' + C.dot + '" opacity=".9"><animateMotion path="M-20 150 H 128" dur="2.4s" begin="' + (-q * .6) + 's" repeatCount="indefinite"/></circle>';
+    for (var u = 0; u < 6; u++) pass += '<circle r="' + C.r + '" fill="' + C.dot + '" opacity=".9"><animateMotion path="M-20 150 H 480" dur="3s" begin="' + (-u * .5) + 's" repeatCount="indefinite"/></circle>';
+    var flowG = '<g opacity="0">' + during(0, 2.4, D) + stuck + "</g>" + '<g opacity="0">' + during(8.6, 11.8, D) + pass + "</g>";
+    return "<defs>" + g + "</defs>" + back + flowG + lump(96, 1) + lump(204, -1) + walls + expanded + delivery +
+      tag(54, 276, C.name, { size: 12, fill: C.w[0], stroke: C.w[0] }) +
+      '<g opacity="0">' + during(0, 2.4, D) + tag(260, 276, "腫瘤讓" + C.name + "變窄，" + C.what + "過不去", { size: 11.5, fill: "#d9b8ff", stroke: "#d9b8ff" }) + "</g>" +
+      '<g opacity="0">' + during(5, 8.4, D) + tag(260, 276, "外鞘退開，支架從前端一段段撐開", { size: 11.5, fill: "#e6ecff" }) + "</g>" +
+      '<g opacity="0">' + during(8.6, 11.8, D) + tag(260, 276, "支架撐開，" + C.good, { size: 12, fill: "#7fdcaa", stroke: "#7fdcaa" }) + "</g>" +
+      phase(230, 34, "1. 腫瘤讓管道變窄", 0, .2, D) + phase(230, 34, "2. 內視鏡沿導線把收起來的支架送到狹窄處", .2, .42, D) +
+      phase(230, 34, "3. 支架撐開，把腫瘤推回管壁", .42, .7, D) + phase(230, 34, "4. " + C.what + "可以通過了", .7, .98, D, { fill: "#7fdcaa" });
   }
 
-  // 人工血管（Port-A）與 PICC
-  function access(k, mode) {
-    var D = 10;
-    var torso = '<path d="M190 0 C 190 30 200 40 230 40 C 260 40 270 30 270 0 M150 54 C 180 44 280 44 310 54 C 340 64 360 80 372 104 L 380 300 H 80 L 88 104 C 100 80 120 64 150 54 Z" fill="url(#' + k + '-skin)" opacity=".92"/>' +
-      '<path d="M224 120 C 236 112 252 114 260 126 C 270 150 262 190 240 210 C 222 196 212 160 214 140 C 216 130 218 124 224 120 Z" fill="#c0283f" opacity=".45"/>' + txt(240, 230, "心臟", { fill: "#9c1f35", size: 11, weight: 700 });
-    var veins = '<path d="M120 84 C 160 92 200 92 228 98 M340 84 C 300 92 262 92 236 98 M232 96 V 140" stroke="#5a7ec0" stroke-width="7" fill="none" stroke-linecap="round" opacity=".8"/>';
-    if (mode === "port") {
-      var cath = "M150 140 C 170 120 190 96 210 96 C 226 96 232 104 232 120 V 140";
-      return svg("60 -10 340 320", "人工血管（Port-A）示意：注射座埋在鎖骨下方的皮膚下，導管沿著大靜脈到靠近心臟的位置；打藥時用特殊針頭穿過皮膚插進注射座",
-        "<defs>" + defs(k) + "</defs>" + torso + veins +
-        '<path d="' + cath + '" stroke="#e6e9ff" stroke-width="2.5" fill="none"/>' +
-        '<circle cx="150" cy="148" r="15" fill="#9aa3d8" stroke="#e6e9ff" stroke-width="2"/><circle cx="150" cy="148" r="7" fill="#d9dcf5"/>' +
-        '<g><animateTransform attributeName="transform" type="translate" values="0 -60;0 -60;0 0;0 0;0 -60" keyTimes="0;.25;.38;.9;1" dur="' + D + 's" repeatCount="indefinite"/>' +
-        '<path d="M150 148 V 112 H 124" stroke="#e6e9ff" stroke-width="3" fill="none"/><rect x="104" y="104" width="22" height="16" rx="4" fill="#7ec8f5"/></g>' +
-        '<g opacity="0">' + during(4, 9.6, D) + flow(cath, 5, 2, "#7fdcaa", 2.6) + "</g>" +
-        callout(150, 162, 72, 226, "注射座：約十元硬幣大，埋在皮膚下", { anchor: "start", fill: "#f0cf86", size: 10.5 }) +
-        callout(232, 136, 330, 160, "導管尖端在靠近心臟的大靜脈", { anchor: "middle", fill: "#bfe6ff", size: 10.5 }) +
-        phase(230, 290, "1. 小手術把注射座埋在鎖骨下方", 0, .25, D, { fill: "#2a2f60" }) +
-        phase(230, 290, "2. 打藥時，用特殊針頭穿過皮膚插進注射座", .25, .5, D, { fill: "#2a2f60" }) +
-        phase(230, 290, "3. 藥物直接進入大靜脈，不傷手臂血管", .5, .98, D, { fill: "#2a6a4a" }), "care-fig");
-    }
-    var arm = '<path d="M360 70 C 380 66 420 70 460 74 L 460 116 C 420 118 384 118 368 120 Z" fill="url(#' + k + '-skin)"/>';
-    var line = "M420 96 C 380 94 350 88 320 86 C 280 86 250 92 236 98 V 140";
-    return svg("60 -10 400 320", "PICC 示意：導管從上臂的靜脈放入，沿著靜脈到靠近心臟的大靜脈；手臂外面留有一小段導管與接頭，需要每週換藥沖洗",
-      "<defs>" + defs(k) + "</defs>" + torso + arm + veins + '<path d="M340 86 C 380 88 420 94 460 96" stroke="#5a7ec0" stroke-width="6" fill="none" opacity=".8"/>' +
-      '<path d="' + line + '" stroke="#e6e9ff" stroke-width="2.5" fill="none" stroke-dasharray="320" stroke-dashoffset="320">' + anim("stroke-dashoffset", "320;320;0;0;320", "0;.1;.4;.95;1", D) + "</path>" +
-      '<g opacity="0">' + during(4, 9.8, D) + '<rect x="418" y="84" width="30" height="24" rx="4" fill="#fff" fill-opacity=".45" stroke="#fff"/><path d="M432 96 H 456" stroke="#7ec8f5" stroke-width="4"/><rect x="452" y="90" width="10" height="12" rx="2" fill="#7ec8f5"/></g>' +
-      callout(430, 108, 420, 170, "外露一小段，要每週換藥沖洗", { anchor: "middle", fill: "#f0cf86", size: 10.5 }) +
-      callout(236, 136, 140, 210, "導管尖端在靠近心臟的大靜脈", { anchor: "middle", fill: "#bfe6ff", size: 10.5 }) +
-      phase(250, 290, "1. 超音波找到上臂的靜脈，局部麻醉", 0, .2, D, { fill: "#2a2f60" }) +
-      phase(250, 290, "2. 細導管沿著靜脈送到靠近心臟的位置", .2, .45, D, { fill: "#2a2f60" }) +
-      phase(250, 290, "3. 外面貼上透明敷料，打藥、抽血都從這裡", .45, .98, D, { fill: "#2a6a4a" }), "care-fig");
+  /* ---------- 人工血管（Port-A）：鎖骨下的注射座，放大鏡看針怎麼插進矽膠膜 ---------- */
+  function port2(k) {
+    var D = 12;
+    var torso = '<path d="M0 330 L 0 122 C 20 92 70 72 130 64 C 172 58 190 40 196 0 L 264 0 C 270 40 288 58 330 64 C 390 72 440 92 460 122 L 460 330 Z" fill="url(#' + k + '-sk)"/>' +
+      '<path d="M200 0 C 204 30 214 56 226 78 M260 0 C 256 30 246 56 234 78" stroke="#c8957a" stroke-width="2" fill="none" opacity=".5"/>';
+    var clav = '<path d="M226 84 C 200 90 172 74 140 74 C 110 74 80 84 50 80" stroke="#c8b07a" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M226 84 C 200 90 172 74 140 74 C 110 74 80 84 50 80" stroke="url(#' + k + '-bn)" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M234 84 C 260 90 288 74 320 74 C 350 74 380 84 410 80" stroke="#c8b07a" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M234 84 C 260 90 288 74 320 74 C 350 74 380 84 410 80" stroke="url(#' + k + '-bn)" stroke-width="8" fill="none" stroke-linecap="round"/>';
+    var heart = '<g opacity=".8"><g transform="translate(252 214) scale(.62)"><g><animateTransform attributeName="transform" type="scale" values="1;1.035;1;1.02;1" keyTimes="0;.15;.3;.45;1" dur="1s" repeatCount="indefinite"/>' +
+      '<path d="M-24 -58 C -50 -58 -66 -30 -56 -4 C -46 24 -10 44 12 64 C 40 40 70 14 72 -18 C 74 -46 48 -60 26 -50 C 16 -60 -6 -62 -24 -58 Z" fill="url(#' + k + '-ht)"/>' +
+      '<path d="M-30 -40 C -40 -20 -36 0 -24 12" stroke="#ffc0c0" stroke-width="4" fill="none" opacity=".5" stroke-linecap="round"/></g></g></g>';
+    var vein = function (d, w) { return '<path d="' + d + '" stroke="#3a5aa8" stroke-width="' + (w + 3) + '" fill="none" stroke-linecap="round" opacity=".55"/><path d="' + d + '" stroke="#6a8ae0" stroke-width="' + w + '" fill="none" stroke-linecap="round" opacity=".75"/>'; };
+    var veins = vein("M208 0 C 208 40 210 70 214 98", 8) + vein("M56 100 C 120 102 172 104 214 104", 8) + vein("M404 100 C 344 104 284 108 238 112", 8) + vein("M216 102 C 222 112 226 124 226 176", 11);
+    var cathP = "M156 134 C 176 122 196 104 214 104 C 222 106 226 118 226 172";
+    var cath = '<path d="' + cathP + '" stroke="#fff" stroke-width="3" fill="none" opacity=".95"/><circle cx="226" cy="172" r="3.5" fill="#fff"/>';
+    var port = '<g filter="url(#' + k + '-sh)"><ellipse cx="140" cy="142" rx="26" ry="20" fill="#e6bb9c"/><ellipse cx="140" cy="140" rx="21" ry="16" fill="url(#' + k + '-mt)"/><ellipse cx="140" cy="137" rx="12" ry="8" fill="#eef0fa" stroke="#9aa3d8"/></g>' +
+      '<ellipse cx="140" cy="140" rx="30" ry="24" fill="none" stroke="#f0cf86" stroke-width="1.5" opacity="0">' + tl("opacity", [[0, 0], [.4, .9], [1.6, .2], [2.6, .9], [3, 0]], D) + "</ellipse>";
+    var huber = '<g>' + tl(null, [[0, "0 -40"], [3, "0 -40"], [4.4, "0 0"], [11.4, "0 0"], [11.8, "0 -40"]], D, "translate") + '<g opacity="0">' + during(2.9, 11.6, D) +
+      '<path d="M140 138 V 112 H 120" stroke="#dfe5fa" stroke-width="3" fill="none"/><path d="M128 108 h 16 v 8 h -16 z" fill="#7fdcaa"/><path d="M120 112 C 90 112 70 100 50 80" stroke="#e6f4ff" stroke-width="3" fill="none"/></g></g>';
+    var drug = stream(cathP, 5, 1.8, "#7fdcaa", 3, 6, 11.6, D);
+    // 放大鏡：皮膚、脂肪、注射座剖面
+    var inner = '<rect x="-80" y="-80" width="160" height="16" fill="#f2c8b0"/><rect x="-80" y="-64" width="160" height="16" fill="#e8aa98"/><rect x="-80" y="-48" width="160" height="74" fill="#f8e2a8"/>' +
+      [-54, -18, 18, 54].map(function (x) { return '<circle cx="' + x + '" cy="-10" r="12" fill="none" stroke="#e8c880" stroke-width="1.5"/>'; }).join("") +
+      '<rect x="-80" y="26" width="160" height="60" fill="#c86a6a"/>' + [34, 46, 58, 70].map(function (y) { return '<path d="M-80 ' + y + ' H 80" stroke="#e89090" stroke-width="1" opacity=".6"/>'; }).join("") +
+      '<path d="M-38 22 L -30 -22 L 30 -22 L 38 22 Z" fill="url(#' + k + '-mt)" stroke="#5a64a0"/><rect x="-20" y="-12" width="40" height="18" rx="3" fill="#2a2f60"/>' +
+      '<rect x="-20" y="-12" width="40" height="18" rx="3" fill="#7fdcaa" opacity="0">' + tl("opacity", [[0, 0], [4.6, 0], [5.8, .85], [11.4, .85], [11.8, 0]], D) + "</rect>" +
+      '<rect x="-26" y="-34" width="52" height="12" rx="3" fill="#d8dcea" stroke="#9aa3d8"/>' +
+      '<path d="M38 -2 H 90" stroke="#fff" stroke-width="5"/><path d="M38 -2 H 90" stroke="#9aa3d8" stroke-width="2"/>' +
+      stream("M38 -2 H 90", 3, 1.2, "#7fdcaa", 2.5, 6, 11.6, D) +
+      '<g>' + tl(null, [[0, "0 -70"], [3, "0 -70"], [4.4, "0 0"], [11.4, "0 0"], [11.8, "0 -70"]], D, "translate") + '<path d="M0 -110 V -4" stroke="#dfe5fa" stroke-width="4"/><path d="M0 -4 L 4 0" stroke="#c8d0e8" stroke-width="3"/>' +
+      '<path d="M-16 -84 h 32 v 10 h -32 z" fill="#7fdcaa"/></g>' +
+      txt(-40, -68, "皮膚", { fill: "#7a3a3a", size: 9.5, weight: 700, anchor: "start" }) + txt(-6, -38, "矽膠膜", { fill: "#2a2f60", size: 9, weight: 700, anchor: "end" });
+    var lensG = lens(k + "-lc", 368, 216, 76, inner, "剖面：針頭插進注射座") + dash(164, 146, 296, 200);
+    return svg("0 0 460 330", "人工血管（Port-A）示意：注射座埋在鎖骨下方的皮膚下，導管沿著大靜脈到靠近心臟的位置；打藥時特殊針頭穿過皮膚插進注射座上方的矽膠膜，藥物從導管流進大靜脈",
+      "<defs>" + defs2(k) + "</defs>" + torso + heart + veins + clav + cath + port + huber + drug + lensG +
+      callout(118, 150, 70, 196, "注射座（埋在皮膚下）", { anchor: "middle", size: 10.5, fill: "#f0cf86" }) +
+      callout(226, 172, 150, 262, "導管尖端：靠近心臟的大靜脈", { anchor: "middle", size: 10.5, fill: "#bfe6ff" }) +
+      pill(118, 316, "1. 小手術把注射座埋在鎖骨下方", 0, .25, D) + pill(140, 316, "2. 特殊針頭穿過皮膚插進注射座", .25, .5, D, "#7ec8f5") +
+      pill(140, 316, "3. 藥物直接流進大靜脈，不傷手臂血管", .5, .98, D, "#7fdcaa"), "care-fig");
+  }
+
+  /* ---------- PICC：超音波找上臂靜脈，導管一路送到靠近心臟 ---------- */
+  function picc2(k) {
+    var D = 12;
+    var torso = '<path d="M460 330 L 302 330 C 292 262 288 206 284 152 C 282 112 302 82 340 72 C 380 64 420 62 460 62 Z" fill="url(#' + k + '-sk)"/>';
+    var arm = '<path d="M306 86 C 252 80 182 96 122 110 C 82 118 40 120 -10 120 L -10 190 C 40 190 82 188 122 184 C 182 178 242 172 292 170 Z" fill="url(#' + k + '-sk)"/>' +
+      '<path d="M296 100 C 250 98 190 108 140 120" stroke="#fff" stroke-opacity=".3" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M122 110 C 126 130 126 164 122 184" stroke="#c8957a" stroke-width="1.5" fill="none" opacity=".5"/>';
+    var heart = '<g opacity=".8" transform="translate(150 86) scale(.62)"><path d="M384 214 C 362 214 350 238 358 260 C 366 284 396 300 416 318 C 440 298 462 276 462 250 C 462 226 440 216 422 224 C 414 214 398 210 384 214 Z" fill="url(#' + k + '-ht)"/></g>';
+    var veinP = "M-10 174 C 40 174 100 172 140 168 C 190 162 240 150 282 136 C 312 126 332 118 362 116 C 374 118 380 132 382 210";
+    var veins = '<path d="' + veinP + '" stroke="#3a5aa8" stroke-width="11" fill="none" opacity=".5" stroke-linecap="round"/><path d="' + veinP + '" stroke="#6a8ae0" stroke-width="8" fill="none" opacity=".75" stroke-linecap="round"/>';
+    var cathP = "M188 162 C 230 156 260 146 282 136 C 312 126 332 118 362 116 C 374 118 380 132 382 204";
+    var cath = '<path d="' + cathP + '" stroke="#fff" stroke-width="3" fill="none" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100">' + tl("stroke-dashoffset", [[3.2, 100], [6.8, 0], [11.7, 0], [11.8, 100]], D) + "</path>" +
+      '<circle r="5" fill="#fff" filter="url(#' + k + '-gl)" opacity="0">' + tl("opacity", [[3.2, 0], [3.4, 1], [6.8, 1], [7.2, 0]], D) +
+      '<animateMotion path="' + cathP + '" dur="' + D + 's" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;' + (3.2 / D).toFixed(3) + ";" + (6.8 / D).toFixed(3) + ';1"/></circle>';
+    // 超音波小螢幕
+    var screen = '<g opacity="0">' + during(0, 3.4, D) + '<rect x="12" y="12" width="140" height="92" rx="8" fill="#05081e" stroke="#7ec8f5"/>' +
+      '<path d="M82 22 L 36 96 A 70 70 0 0 0 128 96 Z" fill="#3a4060"/><path d="M82 22 L 36 96 A 70 70 0 0 0 128 96 Z" fill="url(#' + k + '-alv)" opacity=".6"/>' +
+      '<ellipse cx="82" cy="70" rx="13" ry="10" fill="#05081e"/><path d="M60 40 L 80 66" stroke="#fff" stroke-width="2" opacity="0">' + tl("opacity", [[1.6, 0], [2.2, 1], [3.4, 1], [3.6, 0]], D) + "</path>" +
+      txt(82, 120, "超音波畫面：黑色圓圈是靜脈", { fill: "#7ec8f5", size: 10, weight: 700 }) + "</g>";
+    var dress = '<g opacity="0">' + during(7, 11.7, D) + '<path d="M188 162 C 172 156 160 150 146 150" stroke="#fff" stroke-width="3" fill="none"/>' +
+      '<rect x="128" y="142" width="22" height="9" rx="3" fill="#b090e0"/><rect x="122" y="152" width="22" height="9" rx="3" fill="#f0f0f0"/>' +
+      '<rect x="164" y="142" width="48" height="36" rx="8" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-width="1.5"/><path d="M170 148 L 190 148" stroke="#fff" stroke-opacity=".7" stroke-width="2"/></g>';
+    return svg("0 0 460 330", "PICC 示意：超音波找到上臂的靜脈，導管從上臂沿著靜脈送到靠近心臟的大靜脈；外面留一小段導管與接頭，用透明敷料固定",
+      "<defs>" + defs2(k) + "</defs>" + torso + heart + arm + veins + probe(196, 130, 0, 0, 3.4, D) + cath + dress + screen +
+      callout(70, 174, 70, 226, "上臂的靜脈（貴要靜脈）", { anchor: "middle", size: 10.5, fill: "#bfe6ff" }) +
+      callout(382, 204, 300, 236, "導管尖端：靠近心臟", { anchor: "middle", size: 10.5, fill: "#bfe6ff" }) +
+      '<g opacity="0">' + during(7, 11.7, D) + callout(188, 178, 188, 262, "外露一小段，透明敷料每週換", { anchor: "middle", size: 10.5, fill: "#f0cf86" }) + "</g>" +
+      pill(160, 312, "1. 超音波找到上臂的靜脈，局部麻醉", 0, .27, D) + pill(160, 312, "2. 細導管沿著靜脈送到靠近心臟", .27, .58, D, "#7ec8f5") +
+      pill(160, 312, "3. 照 X 光確認位置，外面貼透明敷料", .58, .98, D, "#7fdcaa"), "care-fig");
   }
 
   F.careTx = function (kind) {
     var k = "cT" + kind;
-    if (kind === "ptcd" || kind === "erbd") return biliary(k, kind);
-    if (kind === "port" || kind === "picc") return access(k, kind);
-    if (/^stent-/.test(kind)) return svg("0 0 460 300", "支架示意：腫瘤讓管道變窄，內視鏡把收起來的支架送到狹窄處，支架撐開後管道恢復暢通", "<defs>" + defs(k) + "</defs>" + stent(k, kind.slice(6)), "care-fig");
-    var vb = kind === "lp" || kind === "it" || kind === "marrow" ? "0 0 460 330" : kind === "pleural" ? "0 0 460 310" : "0 0 460 300";
-    var label = { transfusion: "輸血示意：核對身分與血袋後，血液從血袋經過點滴慢慢流入手臂靜脈", apheresis: "周邊血幹細胞採集示意：血液進入分離機，只收集幹細胞，其餘血液輸回身體", lp: "腰椎穿刺示意：側面看下背部，脊髓在第一、二腰椎就結束，細針從第三、四或四、五腰椎之間進入，抽取脊髓液", it: "鞘內化療示意：和腰椎穿刺一樣進針，把化療藥直接打進脊髓液", marrow: "骨髓穿刺與切片示意：從後腰的骨盆骨進針，抽取骨髓液並取一小段骨髓", pleural: "抽胸水示意：從背後肋骨之間抽出肋膜腔的積水，被壓住的肺重新撐開", ascites: "抽腹水示意：從下腹部放入細管，把腹水引流出來，肚子消下去" }[kind] || "";
-    return TX[kind] ? svg(vb, label, "<defs>" + defs(k) + "</defs>" + TX[kind](k), "care-fig") : "";
+    if (kind === "ptcd" || kind === "erbd") return biliary2(k, kind);
+    if (kind === "port") return port2(k);
+    if (kind === "picc") return picc2(k);
+    if (/^stent-/.test(kind)) return svg("0 0 460 290", "支架示意：腫瘤讓管道變窄，內視鏡沿導線把收起來的支架送到狹窄處，外鞘退開後支架一段段撐開，把腫瘤推回管壁，管道恢復暢通", "<defs>" + defs2(k) + "</defs>" + stent2(k, kind.slice(6)), "care-fig");
+    var vb = kind === "lp" || kind === "it" ? "0 0 460 330" : kind === "marrow" ? "0 0 460 330" : kind === "pleural" ? "0 0 460 322" : kind === "ascites" ? "0 0 460 324" : "0 0 460 300";
+    var label = { transfusion: "輸血示意：核對身分與血袋後，血液從血袋經過點滴慢慢流入手臂靜脈", apheresis: "周邊血幹細胞採集示意：血液進入分離機，只收集幹細胞，其餘血液輸回身體", lp: "腰椎穿刺示意：側面看下背部，脊髓在第一、二腰椎就結束，細針從第三、四或四、五腰椎之間進入，抽取脊髓液", it: "鞘內化療示意：和腰椎穿刺一樣進針，把化療藥直接打進脊髓液", marrow: "骨髓穿刺與切片示意：從後面看骨盆，局部麻醉後，骨髓穿刺針從後腰的髂骨後上棘進入；放大鏡顯示針穿過骨皮質到海綿骨裡的紅骨髓，先抽骨髓液，再取一小段骨髓組織", pleural: "抽胸水示意：病人坐著前趴，從背後看肺與肋骨；超音波找到積水，針沿下一根肋骨的上緣進入，避開肋骨下緣的血管神經；積水流出後，被壓住的肺重新撐開", ascites: "抽腹水示意：從正面看鼓起的肚子，腹壁像一扇窗，看見浮在腹水裡的腸子；超音波找到位置後放入細管，腹水流出，肚子消下去" }[kind] || "";
+    return TX[kind] ? svg(vb, label, "<defs>" + defs2(k) + "</defs>" + TX[kind](k), "care-fig") : "";
   };
 })(window.Figures);

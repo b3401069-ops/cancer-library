@@ -944,3 +944,5 @@ body.printview .vc-art { width: 64px; height: 64px; }
 .go-sec:hover { opacity: .8; }
 .care-fig { max-width: 520px; }
 @media (max-width: 720px) { .proc-pick .pick { grid-template-columns: none; } }
+.mech-fig svg.care-fig, .fig svg.care-fig { overflow: hidden; }
+.fig svg.body-fig.care-fig { overflow: visible; }
