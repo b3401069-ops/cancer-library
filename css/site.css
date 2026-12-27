@@ -931,3 +931,16 @@ body.printview .vc-art { width: 64px; height: 64px; }
 }
 
 .bm-tap { pointer-events: auto; cursor: pointer; }
+
+/* ---------- 檢查與處置（照護指南 procs）---------- */
+.proc-pick .pick { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+.proc .flow { margin: 4px 0 0; padding-left: 1.4em; }
+.proc .flow li { margin: 4px 0; }
+.proc .flow li::marker { color: var(--accent); font-weight: 700; }
+.proc dd .l { margin: 4px 0 0; }
+.proc-warn { margin-top: 14px; }
+.proc-warn .l { margin: 4px 0 0; }
+.go-sec { display: inline-block; font-weight: 700; color: var(--accent); text-decoration: none; border-bottom: 1.5px solid currentColor; margin-top: 2px; }
+.go-sec:hover { opacity: .8; }
+.care-fig { max-width: 520px; }
+@media (max-width: 720px) { .proc-pick .pick { grid-template-columns: none; } }

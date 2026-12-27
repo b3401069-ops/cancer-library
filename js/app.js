@@ -71,9 +71,9 @@ window.App = (function () {
 
   /* ---------- 文章頁 ---------- */
   function renderArticle(id) {
-    var art = ARTICLES[id], booklet = art.kind === "booklet";
+    var art = ARTICLES[id], booklet = art.kind === "booklet", guide = art.kind === "guide";
     var cn = CANCERS.concat(TREATMENTS).filter(function (c) { return c.id === id; })[0] || { color: "#3b418f", name: art.title, en: "" };
-    if (!booklet) lastCancer = id;
+    if (!booklet && !guide) lastCancer = id; // 照護指南不分癌別，不當作小冊的「從哪一篇來」
     // 小冊的「回到哪一篇」：剛讀過的癌別；專屬某癌別的小冊（例如大腸直腸手術）一律回到該癌別
     var txInfo = TREATMENTS.filter(function (t) { return t.id === id; })[0], fromId = lastCancer;
     if (booklet && txInfo && txInfo.cancers !== "all" && txInfo.cancers.indexOf(lastCancer) < 0) fromId = txInfo.cancers[0];
@@ -132,7 +132,7 @@ window.App = (function () {
       '<div class="a-hero-in">' +
       '<div class="tome" aria-hidden="true"><div class="tome-back"></div><div class="tome-page p1"></div><div class="tome-page p2"></div>' +
       '<div class="tome-cover"><span class="tome-sig">' + F.icon(art.sections[0].emblem || "book", 34) + "</span><b" + (cn.name.length > 5 ? ' class="xlong"' : cn.name.length > 3 ? ' class="long"' : "") + ">" + cn.name + "</b><small>" + (cn.en || "").toUpperCase() + "</small></div></div>" +
-      '<div class="a-hero-txt"><p class="eyebrow">' + (booklet ? '<a href="#">書館</a> › ' + (from ? '<a href="#' + from.id + '">' + from.name + "</a> › " : "") + "治療小冊" : "星夜癌症衛教書館・民眾版") + '</p><h1>' + art.title + '</h1><p class="sub">' + art.subtitle + "</p>" +
+      '<div class="a-hero-txt"><p class="eyebrow">' + (booklet ? '<a href="#">書館</a> › ' + (from ? '<a href="#' + from.id + '">' + from.name + "</a> › " : "") + "治療小冊" : guide ? "星夜癌症衛教書館・照護指南" : "星夜癌症衛教書館・民眾版") + '</p><h1>' + art.title + '</h1><p class="sub">' + art.subtitle + "</p>" +
       (art.status ? '<span class="badge">' + art.status + "</span>" : "") + "</div></div>" +
       '<div class="a-hero-lead"><p class="lead">' + art.lead + "</p>" +
       (facts ? '<ul class="facts">' + facts.map(function (f) { return "<li><b>" + f.n + "</b><span>" + f.t + "</span></li>"; }).join("") + "</ul>" : "") + "</div>";
@@ -158,10 +158,19 @@ window.App = (function () {
       });
       sec.appendChild(body); wrap.appendChild(sec);
     });
+    // 文中的「看詳細說明 →」連結（class="go-sec"）：跳到該章；有 data-pick 時順便打開那一章選單的第幾項
+    wrap.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest(".go-sec"); if (!a) return;
+      e.preventDefault();
+      var sec = document.getElementById("s-" + a.dataset.sec), n = +a.dataset.pick;
+      var btn = sec && a.dataset.pick != null ? sec.querySelectorAll(".picker .pick button")[n] : null;
+      if (btn && btn.getAttribute("aria-selected") !== "true") btn.click();
+      goSec(a.dataset.sec);
+    });
     var end = el("div", "end");
     end.innerHTML = '<div class="end-orn" aria-hidden="true">✦</div><p>讀完這本書了。還有其他想了解的，可以回到書館，或在看診時問問醫療團隊。</p>';
     if (from) { var fb = el("button", "btn-p", "回到《" + from.name + "》"); fb.type = "button"; fb.addEventListener("click", function () { location.hash = from.id; }); end.appendChild(fb); }
-    if (!booklet) end.appendChild(W.booklets({ cancer: id, title: "延伸閱讀：治療小冊" }, printMode));
+    if (!booklet && !guide) end.appendChild(W.booklets({ cancer: id, title: "延伸閱讀：治療小冊" }, printMode));
     var endBtn = el("button", from ? "btn-s" : "btn-p", "回到書館"); endBtn.type = "button"; endBtn.addEventListener("click", function () { location.hash = ""; });
     end.appendChild(endBtn);
     wrap.appendChild(end);
@@ -227,7 +236,7 @@ window.App = (function () {
     CANCERS.filter(function (c) { return !f || c.name.indexOf(f) > -1 || c.en.toLowerCase().indexOf(f.toLowerCase()) > -1; }).forEach(function (c) {
       var li = el("li"), b = el("button", "book" + (c.ready ? " ready" : "")); b.type = "button";
       b.style.setProperty("--c", c.color);
-      b.innerHTML = '<span class="tag">' + (c.ready ? "可閱讀" : "撰寫中") + "</span><div><b>" + c.name + "</b><br><em>" + c.en.toUpperCase() + "</em></div>";
+      b.innerHTML = '<span class="tag">' + (c.kind === "guide" ? "照護指南" : c.ready ? "可閱讀" : "撰寫中") + "</span><div><b>" + c.name + "</b><br><em>" + c.en.toUpperCase() + "</em></div>";
       b.addEventListener("click", function () { if (c.ready) location.hash = c.id; else notReady(c); });
       li.appendChild(b); ul.appendChild(li);
     });

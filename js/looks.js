@@ -1,6 +1,6 @@
 /* 癌別專屬版面（looks）：每個癌別有自己的開場主視覺、章節標題、側邊導覽與紋樣。
    版面樣式在 css/looks.css，以 #article[data-look="..."] 區分；文章內容與互動元件不變。
-   新增癌別時，在 data/cancers.js 加上 look（breath、river、botanical、constellation），不加就是原本的星夜書本版面。 */
+   新增癌別時，在 data/cancers.js 加上 look（breath、river、botanical、constellation、apothecary），不加就是原本的星夜書本版面。 */
 window.Looks = (function () {
   "use strict";
   function rnd(seed) { var s = seed; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
@@ -67,7 +67,52 @@ window.Looks = (function () {
     return svg(stars + lines + nodes, "art-const");
   }
 
-  var HERO = { breath: breath, river: river, botanical: botanical, constellation: constellation };
+  /* ---------- 檢查與照護：夜裡的照護藥櫃；每個抽屜是一章，點了就打開那一章 ---------- */
+  function apothecary(secs) {
+    var r = rnd(9), n = Math.min((secs || []).length, 12), cols = 3, W = 160, H = 84, G = 10, X0 = 650, Y0 = 62;
+    var rows = Math.ceil(Math.max(n, 1) / cols);
+    var cab = '<defs><linearGradient id="apo-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3122"/><stop offset="1" stop-color="#26170f"/></linearGradient>' +
+      '<linearGradient id="apo-dr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3c28"/><stop offset="1" stop-color="#3b2618"/></linearGradient>' +
+      '<radialGradient id="apo-glow"><stop offset="0" stop-color="#9ff0e6" stop-opacity=".9"/><stop offset="1" stop-color="#9ff0e6" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="apo-lamp"><stop offset="0" stop-color="#ffd98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>';
+    // 櫃體
+    var cw = cols * W + (cols - 1) * G + 28, ch = rows * H + (rows - 1) * G + 28;
+    cab += '<rect x="' + (X0 - 14) + '" y="' + (Y0 - 14) + '" width="' + cw + '" height="' + ch + '" rx="10" fill="url(#apo-wood)" class="ap-cab"/>' +
+      '<rect x="' + (X0 - 24) + '" y="' + (Y0 - 24) + '" width="' + (cw + 20) + '" height="14" rx="4" fill="#5a3c28"/>';
+    // 櫃子上的玻璃瓶
+    var bottles = "", bx = X0 + 6;
+    [["#7fe0d4", 26, 34], ["#ffcf7a", 18, 26], ["#f2a0b0", 22, 40], ["#9fd0ff", 16, 22], ["#c8e88a", 24, 30], ["#7fe0d4", 18, 36]].forEach(function (b, i) {
+      var w = b[1], h = b[2], y = Y0 - 24 - h, x = bx + i * 84 + r() * 20;
+      bottles += '<g class="ap-btl" style="animation-delay:-' + (r() * 4).toFixed(1) + 's"><rect x="' + x.toFixed(0) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (i % 2 ? 4 : w / 2.4).toFixed(0) + '" fill="rgba(220,240,240,.14)" stroke="rgba(220,240,240,.5)" stroke-width="1.5"/>' +
+        '<rect x="' + (x + 3).toFixed(0) + '" y="' + (y + h * .45).toFixed(0) + '" width="' + (w - 6) + '" height="' + (h * .55 - 3).toFixed(0) + '" rx="3" fill="' + b[0] + '" class="ap-liq"/>' +
+        '<rect x="' + (x + w / 2 - 4).toFixed(0) + '" y="' + (y - 7) + '" width="8" height="8" rx="2" fill="#8a6a3a"/></g>';
+    });
+    // 抽屜
+    var drawers = "";
+    for (var k = 0; k < rows * cols; k++) {
+      var c = k % cols, rw = Math.floor(k / cols), x = X0 + c * (W + G), y = Y0 + rw * (H + G), s = k < n ? secs[k] : null;
+      if (!s) { // 空格：一盆小植物
+        drawers += '<g class="ap-empty"><rect x="' + x + '" y="' + y + '" width="' + W + '" height="' + H + '" rx="6" fill="rgba(0,0,0,.25)"/>' +
+          '<path d="M' + (x + W / 2 - 22) + " " + (y + H - 10) + " h 44 l -6 -24 h -32 z" + '" fill="#8a5a3a"/>' +
+          '<path d="M' + (x + W / 2) + " " + (y + H - 34) + " C " + (x + W / 2 - 4) + " " + (y + 30) + " " + (x + W / 2 - 30) + " " + (y + 26) + " " + (x + W / 2 - 34) + " " + (y + 14) + " M" + (x + W / 2) + " " + (y + H - 34) + " C " + (x + W / 2 + 6) + " " + (y + 30) + " " + (x + W / 2 + 26) + " " + (y + 22) + " " + (x + W / 2 + 32) + " " + (y + 12) + '" stroke="#8fd3a0" stroke-width="3" fill="none" class="ap-sprout"/></g>';
+        continue;
+      }
+      var label = (k + 1) + "・" + s.title;
+      drawers += '<g class="cn go ap-dr" data-sec="' + s.id + '" role="link" tabindex="0" aria-label="第 ' + (k + 1) + " 章：" + s.title + '" style="animation-delay:' + (k * .08 + .2).toFixed(2) + 's">' +
+        '<rect x="' + x + '" y="' + y + '" width="' + W + '" height="' + H + '" rx="6" fill="url(#apo-dr)" stroke="rgba(255,220,160,.18)" class="ap-face"/>' +
+        '<rect x="' + (x + 7) + '" y="' + (y + 14) + '" width="' + (W - 14) + '" height="28" rx="4" class="ap-plate"/>' +
+        '<text x="' + (x + W / 2) + '" y="' + (y + 33) + '" class="ct ap-t"' + (label.length > 11 ? ' textLength="' + (W - 22) + '" lengthAdjust="spacingAndGlyphs"' : "") + ">" + label + "</text>" +
+        '<circle cx="' + (x + W / 2) + '" cy="' + (y + 62) + '" r="7" class="ap-knob"/><circle cx="' + (x + W / 2) + '" cy="' + (y + 62) + '" r="18" fill="url(#apo-glow)" class="ap-kg"/></g>';
+    }
+    // 背景：飄浮的微光（整片）；藥櫃另外一張圖，固定在開場右側，不會被裁掉
+    var motes = "";
+    for (var m = 0; m < 26; m++) motes += '<circle cx="' + (r() * 1200).toFixed(0) + '" cy="' + (60 + r() * 380).toFixed(0) + '" r="' + (1 + r() * 2).toFixed(1) + '" class="ap-mote" style="animation-delay:-' + (r() * 9).toFixed(1) + "s;animation-duration:" + (7 + r() * 6).toFixed(1) + 's"/>';
+    var glow = '<circle cx="' + (X0 + cw / 2 - 14) + '" cy="' + (Y0 + ch / 2) + '" r="320" fill="url(#apo-lamp)" class="ap-lampglow"/>';
+    return svg(motes, "art-apo") +
+      '<svg class="look-art art-apo apo-cab" viewBox="' + (X0 - 40) + " 0 " + (cw + 52) + ' 460" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">' + cab.replace('</defs>', '</defs>' + glow) + bottles + drawers + "</svg>";
+  }
+
+  var HERO = { breath: breath, river: river, botanical: botanical, constellation: constellation, apothecary: apothecary };
 
   /* 章節標題的裝飾與編號文字 */
   function chLabel(look, i) {
@@ -75,6 +120,7 @@ window.Looks = (function () {
     if (look === "botanical") return "第" + CN_NUM[i] + "章";
     if (look === "breath") return "CHAPTER " + String(i + 1).padStart(2, "0");
     if (look === "constellation") return "第 " + (i + 1) + " 顆星";
+    if (look === "apothecary") return "No. " + String(i + 1).padStart(2, "0");
     return "第 " + (i + 1) + " 章";
   }
   function orn(look, i) {
@@ -82,6 +128,7 @@ window.Looks = (function () {
     if (look === "breath") return '<span class="big-n" aria-hidden="true">' + String(i + 1).padStart(2, "0") + "</span>";
     if (look === "river") return '<span class="station" aria-hidden="true"><i></i></span>';
     if (look === "constellation") return '<span class="node-n" aria-hidden="true">' + (i + 1) + "</span>";
+    if (look === "apothecary") return '<span class="drawer-n" aria-hidden="true"><b>' + (i + 1) + "</b><i></i></span>";
     return "";
   }
   return {

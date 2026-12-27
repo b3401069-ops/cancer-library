@@ -57,8 +57,8 @@ window.Widgets = (function () {
     var V = src || VIDS;
     return '<div class="vgrid">' + eps.filter(function (n) { return V[n]; }).map(function (n) {
       var v = V[n], url = "https://www.youtube.com/watch?v=" + v.id;
-      return '<a class="vcard" href="' + url + '" target="_blank" rel="noopener" data-yt="' + v.id + '" data-n="' + n + '" data-t="' + v.t.replace(/"/g, "&quot;") + '"><span class="vc-art" aria-hidden="true">' + (pm ? "" : '<img src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()">') + '<i></i><b>' + n + '</b></span>' +
-        '<span class="vc-txt"><small>第 ' + n + ' 集</small><span class="vc-t">' + v.t + "</span>" +
+      return '<a class="vcard" href="' + url + '" target="_blank" rel="noopener" data-yt="' + v.id + '" data-n="' + n + '" data-k="' + (v.k || "") + '" data-t="' + v.t.replace(/"/g, "&quot;") + '"><span class="vc-art" aria-hidden="true">' + (pm ? "" : '<img src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg" alt="" loading="lazy" decoding="async" onerror="this.remove()">') + '<i></i><b>' + (v.b || n) + '</b></span>' +
+        '<span class="vc-txt"><small>' + (v.k || "第 " + n + " 集") + '</small><span class="vc-t">' + v.t + "</span>" +
         (pm ? '<span class="vc-u">youtu.be/' + v.id + "</span>" : '<span class="vc-go">' + (EMBED ? "點一下直接播放 ▶" : "在 YouTube 觀看 ↗") + "</span>") + "</span></a>";
     }).join("") + "</div>";
   }
@@ -87,7 +87,7 @@ window.Widgets = (function () {
   function showClip(i) {
     if (i < 0 || i >= playList.length) return;
     playIdx = i; var c = playList[i], id = c.dataset.yt;
-    player.querySelector(".yt-title small").textContent = "第 " + c.dataset.n + " 集";
+    player.querySelector(".yt-title small").textContent = c.dataset.k || "第 " + c.dataset.n + " 集";
     player.querySelector(".yt-title b").textContent = c.dataset.t;
     player.querySelector(".yt-frame").innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1" title="' + c.dataset.t.replace(/"/g, "&quot;") + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
     player.querySelector(".yt-ext").href = "https://www.youtube.com/watch?v=" + id;
@@ -649,6 +649,38 @@ window.Widgets = (function () {
       onSelect: function () { if (window.App) window.App.watchAnims(); }
     });
     // 左側動畫在閱讀右側文字時固定在畫面上：記下上方選單的高度，給 CSS 計算黏住的位置
+    var bar = pk.querySelector(".pick");
+    function setH() { pk.style.setProperty("--pickh", bar.offsetHeight + "px"); }
+    if (window.ResizeObserver) new ResizeObserver(setH).observe(bar); else window.addEventListener("resize", setH);
+    return pk;
+  };
+
+  /* ---------- 檢查與處置（照護指南）----------
+     每一項：t 名稱、short 副標、fig（F.careTx 的參數）、why 為什麼要做、steps 過程、feel 會痛嗎／要多久、after 做完注意、warn 立即就醫、eps 相關影片。
+     版面沿用 mechanisms：桌機左側動畫固定、右側文字；上方選單依項目數量平均分欄。 */
+  W.procs = function (b, pm) {
+    var li = function (x) { return "<li>" + x + "</li>"; };
+    var r = function (p) {
+      var d = el("div", "mech proc");
+      var fig = el("div", "mech-fig"); if (!pm && F.careTx) fig.innerHTML = F.careTx(p.fig);
+      var t = el("div", "mech-txt",
+        "<h4>" + p.t + "<small>" + p.short + "</small></h4>" +
+        '<dl><dt>為什麼要做</dt><dd>' + p.why + "</dd>" +
+        '<dt>當天怎麼進行</dt><dd><ol class="flow">' + p.steps.map(li).join("") + "</ol></dd>" +
+        "<dt>會痛嗎？要多久？</dt><dd>" + p.feel + "</dd>" +
+        '<dt>做完要注意</dt><dd><ul class="l">' + p.after.map(li).join("") + "</ul></dd></dl>" +
+        (p.warn ? '<aside class="call danger proc-warn"><span class="call-ico" aria-hidden="true">!</span><div><h4>出現這些情況，請立即就醫</h4><ul class="l">' + p.warn.map(li).join("") + "</ul></div></aside>" : "") +
+        vrelated(p.eps, pm));
+      if (!pm) d.appendChild(fig); d.appendChild(t);
+      return d;
+    };
+    if (pm) return staticList(b.items, r);
+    var pk = picker(b.items, b.label || "選擇處置", r, {
+      cls: "mech-pick sticky-pick proc-pick", footNav: true,
+      btn: function (p) { return "<b>" + p.t + "</b><small>" + p.short + "</small>"; },
+      onSelect: function () { if (window.App) window.App.watchAnims(); }
+    });
+    pk.style.setProperty("--n", b.items.length);
     var bar = pk.querySelector(".pick");
     function setH() { pk.style.setProperty("--pickh", bar.offsetHeight + "px"); }
     if (window.ResizeObserver) new ResizeObserver(setH).observe(bar); else window.addEventListener("resize", setH);

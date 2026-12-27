@@ -85,6 +85,14 @@ window.Lobby = (function () {
       g.moveTo(0, -s * .02); g.quadraticCurveTo(-s * .05, s * .26, pts[3][0] * s, pts[3][1] * s); g.moveTo(0, -s * .02); g.quadraticCurveTo(s * .08, s * .28, pts[4][0] * s, pts[4][1] * s);
       g.stroke();
       pts.forEach(function (p, i) { g.beginPath(); g.ellipse(p[0] * s, p[1] * s, s * (i === 2 ? .17 : .13), s * (i === 2 ? .13 : .1), i * .6, 0, Math.PI * 2); g.fill(); g.stroke(); });
+    } else if (kind === "care") {
+      // 檢查與照護：一滴血加上十字，旁邊一圈像導管的弧線
+      g.moveTo(-s * .12, -s * .62); g.bezierCurveTo(-s * .12, -s * .4, -s * .46, -s * .12, -s * .46, s * .14);
+      g.arc(-s * .12, s * .14, s * .34, Math.PI, 0, true); g.bezierCurveTo(s * .22, -s * .12, -s * .12, -s * .4, -s * .12, -s * .62);
+      g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(s * .38, -s * .2); g.lineTo(s * .38, s * .3); g.moveTo(s * .13, s * .05); g.lineTo(s * .63, s * .05);
+      g.lineWidth = 7; g.stroke(); g.lineWidth = 4;
+      g.beginPath(); g.arc(0, 0, s * .8, Math.PI * .62, Math.PI * .95); g.stroke();
     } else {
       for (var i = 0; i < 16; i++) { var rr = i % 2 ? s * .28 : s * .66, an = i / 16 * Math.PI * 2 - Math.PI / 2; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
       g.closePath(); g.fill(); g.stroke();
@@ -387,13 +395,13 @@ window.Lobby = (function () {
       // 手機直式：越窄越拉遠，書架置中，避開上方標題與底部按鈕
       camera.fov = 52; camBase.set(0, mid - .25, 11.2 + (rowsN - 3) * 2.6 + Math.max(0, .62 - aspect) * 14); lookAt.set(0, mid - .75, 0);
     } else {
-      var R = 6.2, span = Math.min(1.25, .2 * n);
+      var R = 6.2, span = Math.min(n > 7 ? 1.42 : 1.25, .2 * n);
       books.forEach(function (b, i) {
         var a = n === 1 ? 0 : (i / (n - 1) - .5) * span;
         b.position.set(Math.sin(a) * R, .25, -Math.cos(a) * R + R * .55);
         b.rotation.y = -a * .9; b.userData.baseY = b.position.y; b.scale.setScalar(1);
       });
-      camera.fov = 45; camBase.set(0, 1.1, 8.6 + Math.max(0, 1.5 - aspect) * 4); lookAt.set(0, .55, 0);
+      camera.fov = 45; camBase.set(0, 1.1, 8.6 + Math.max(0, 1.5 - aspect) * 4 + (n > 7 ? .8 : 0)); lookAt.set(0, .55, 0);
     }
     camera.updateProjectionMatrix();
     // 霧依鏡頭距離調整：手機直式鏡頭拉得比較遠，書才不會被霧蓋住

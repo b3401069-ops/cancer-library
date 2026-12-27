@@ -815,6 +815,8 @@ window.Figures = (function () {
     lymph: '<ellipse cx="7" cy="6" rx="3" ry="2.2"/><ellipse cx="17" cy="7" rx="3" ry="2.2"/><ellipse cx="12" cy="18" rx="3.4" ry="2.6"/><path d="M9.5 7.5 11 15.5M14.8 8.8 13 15.6"/>',
     cells: '<circle cx="8" cy="9" r="4"/><circle cx="16.5" cy="15" r="4"/><path d="M11 11.5l2.3 1.4"/><circle cx="8" cy="9" r="1.2"/><circle cx="16.5" cy="15" r="1.2"/>',
     sweat: '<path d="M12 3c3 4 5 7 5 10a5 5 0 0 1-10 0c0-3 2-6 5-10z"/><path d="M4 8c1 1.5 2 2.5 2 3.5M20 8c-1 1.5-2 2.5-2 3.5"/>',
+    stent: '<path d="M4 8h16M4 16h16"/><path d="M6 8l3 8 3-8 3 8 3-8"/>',
+    port: '<circle cx="9" cy="9" r="5"/><circle cx="9" cy="9" r="2"/><path d="M13 11c3 1 5 4 5 9"/>',
     itch: '<path d="M4 14c2-2 4 2 6 0s4 2 6 0 4 2 4 2"/><path d="M7 9l1-3M12 8l0-3M17 9l-1-3"/>'
   };
   function icon(name, size) {

@@ -12,17 +12,23 @@
 | js/lobby.js | 3D 書館（Three.js r128，放在 vendor/three.min.js，自行託管不經外部 CDN） | 只在調整動畫或風格時 |
 | js/app.js | 切換頁面、文章排版、閱讀進度、備援書架、字體大小、列印版 | 調整文章版面時 |
 | js/figures.js | 動畫圖解（SVG）與小圖示，所有癌別共用 | 新增圖解或圖示時 |
-| js/figures-<id>.js | 某癌別專屬的圖解（figures-colorectal.js：colon、polyp、crcStage、colonSeg、stoma、egfrRas；figures-liver.js：liver、hepProg、liverMini、antiviral、cirrhosisBody、liverLocal〔resect、tx、ablate、tace、y90〕；figures-lymphoma.js：lymphSystem、lymphNode、lymphStage、lymphTx〔cd20、cart、bispecific、sct〕、petScan（正子攝影）） | 該癌別需要專屬圖解時 |
+| js/figures-<id>.js | 某癌別專屬的圖解（figures-care.js：careBody〔全身處置地圖〕、careTx〔transfusion、apheresis、lp、it、marrow、pleural、ascites、ptcd、erbd、stent-esophagus、stent-airway、stent-colon、port、picc〕；figures-colorectal.js：colon、polyp、crcStage、colonSeg、stoma、egfrRas；figures-liver.js：liver、hepProg、liverMini、antiviral、cirrhosisBody、liverLocal〔resect、tx、ablate、tace、y90〕；figures-lymphoma.js：lymphSystem、lymphNode、lymphStage、lymphTx〔cd20、cart、bispecific、sct〕、petScan（正子攝影）） | 該癌別需要專屬圖解時 |
 | js/widgets.js | 互動工具：篩檢計算、檢查旅程、分期地圖、治療機轉、紅黃綠燈等 | 新增互動類型時 |
 | data/site.js | 醫院名稱與癌症資源中心（服務項目、個管電話與分機、LINE、地點與路線、服務時間），所有頁面共用；紅黃綠燈的黃燈也會帶出個管電話 | 資源中心資訊變更時 |
 | css/site.css | 全站樣式（書館、文章、圖解夜空石板、列印版、手機） | 調整視覺時 |
 | index.html | 外框、載入哪些檔案 | 新增癌別時加一行 `<script src="articles/<id>.js">` |
 
 ## 新增一個癌別
-1. data/cancers.js 加一筆（id、name、en、color、sigil、ready）。sigil 可用：lung、spiral、ribbon、leaf、wave、nodes（淋巴結）、star。書館手機直式為兩欄，書的數量是奇數時最後一本置中，最下排固定在地板上方。
+1. data/cancers.js 加一筆（id、name、en、color、sigil、ready）。sigil 可用：lung、spiral、ribbon、leaf、wave、nodes（淋巴結）、care（血滴＋十字）、star。橫式書館 8 本以上時書架弧度與相機距離會自動放寬。書館手機直式為兩欄，書的數量是奇數時最後一本置中，最下排固定在地板上方。
 2. 複製 articles/lung.js 為 articles/<id>.js，把 `ARTICLES.lung` 改成 `ARTICLES.<id>`，依九章格式填內容。
 3. index.html 加一行 `<script src="articles/<id>.js"></script>`（有專屬圖解再加 `js/figures-<id>.js`，放在 figures.js 之後）。
 4. 內容經醫師審核後，ready 改為 true，status 改為空字串或刪除，填上 reviewer 與 updated。
+
+## 照護指南（不分癌別）
+- 《檢查、治療與照護》（articles/care.js，#care）：data/cancers.js 裡 `kind: "guide"`，一樣掛在書館（第 8 本書，徽記 care），但不列治療小冊、不當作小冊的「從哪一篇來」，開場眉標為「照護指南」。
+- 搭配 YouTube 播放清單「血液腫瘤科｜檢查、治療與照護」（15 支：EP01–EP12 加 3 支人工血管影片）。沒有集數的影片在 videos 裡用 `n`（內部代號 PA、PI、PX）、`k`（卡片上的文字，例如「人工血管篇」）、`b`（角標）。
+- 乳癌內容與乳癌影片暫不放入（影片重做中，2026-12-27）。
+- 章節：從這裡開始（全身處置地圖＋一覽表）、輸血與幹細胞採集、穿刺檢查與鞘內化療、抽胸水與抽腹水、膽管阻塞（PTCD、ERBD）、食道氣道大腸支架、化療人工血管（Port-A、PICC）、共同提醒（告知清單＋紅黃綠燈）、影片、小測驗與常見問題、參考來源。
 
 ## 治療小冊
 - 目前有：肺部手術、大腸直腸手術（含造口照顧）、肝癌局部治療（手術、移植、電燒微波、栓塞、釔90）、移植與細胞治療（淋巴癌專用：自體／異體幹細胞移植、CAR-T、雙特異性抗體）、放射治療、化學治療、標靶治療、免疫治療。藥物只寫類別，不寫藥名；每本都有「健保給付規定」一章。
@@ -39,7 +45,7 @@
 - 基本：p、h3（章內小標）、list、callout（level: info / danger）、table、steps、faq、video、sources
 - 動畫圖解：figure，id 可用 breathe（呼吸與肺泡氣體交換）、cells（細胞分裂）、genes（標靶阻斷生長訊號）、plate（國健署我的餐盤）；治療動畫用 mech:surgery、mech:radiation、mech:chemo、mech:immuno；需要傳參數的圖解寫成「圖解名:參數」，例如 lymphTx:cart
 - 互動工具（js/widgets.js）：tabs、risks、symptoms、screening（肺癌篩檢資格）、journey（檢查旅程）、tnm、stagemap（分期地圖，目前為肺部）、paths（治療路徑）、mechanisms（治療機轉動畫：surgery、radiation、chemo、targeted、immuno）、checklist（看診問題，勾選存在使用者自己的瀏覽器）、videos（分集影片卡）、booklets（治療小冊入口）、cycle（化療 21 天週期）、resections（手術切除範圍動畫）、approaches（手術方式）、rttech（放射治療技術比較）、combos（免疫治療合併方式）、bodymap（全身圖點選看免疫副作用，熱點座標 x/y 以 220×440 人形為準）、quiz（小測驗，a 為正確選項的序號，從 0 開始）、resource（本院癌症資源中心）、triage（紅黃綠燈）、sidefx（依治療看副作用）、quit（戒菸時間軸）、breathe（噘嘴呼吸練習，含吸氣、吹蠟燭動畫）
-- 共用工具的參數：stagemap 用 `fig` 指定分期圖（肺癌預設、大腸直腸用 crcStage）；resections 用 `fig` 指定圖解、`label` 選單名稱、`dl` 額外欄位（大腸手術用 colonSeg、造口用 stoma）；mechanisms 每項可用 `fig`、`arg` 換圖；screening 用 `kind: "crc"` 變成大腸癌糞便潛血資格、`kind: "liver"` 變成 B、C 肝篩檢與肝癌追蹤建議；liverstage 是肝癌分期互動（腫瘤狀況 × 肝功能，map 以兩個 k 組合查詢，可用 * 萬用）；bodymap 加 `plain: true` 不畫器官、`fig: "cirrhosisBody"` 換成專屬人形（熱點旁顯示 short 標籤，side: "left" 放左邊）；`fig: "lymphSystem"` 是淋巴系統全身圖（淋巴液流動動畫＋可點選的部位）；`tags` 可改三列標題、`hint` 改圖下提示、`tap: false` 不顯示「點點看」提示（提示本身點了會打開第一個部位）；compare 的 `hi: "all"` 讓每一欄都強調；區塊加 `except: ["癌別 id"]` 可在從該癌別點進小冊時隱藏；小冊可用 `factsBy: { 癌別: [...] }` 換開頭重點數字；mechanisms 每項可加 `extra`（例如對照卡 compare）只在該分頁顯示；quiz 用 `topic` 指定完成時的癌別名稱；journey 站數不限；cycle 可直接拖動彩色條上的圓圈（原生滑桿保留給鍵盤與讀屏）；mechanisms 在桌機閱讀右側文字時，左側動畫會固定在選單下方；手機上 mechanisms 與 subtypes 的選單是一排左右滑動；paths 可用 `label` 改選單名稱；subtypes 是淋巴癌的亞型探索（每項 t、short、pace 1 慢／2 中／3 快、d、goal、steps、alt、eps、book）；stagemap 用 `fig: "lymphStage"` 時是以橫膈膜為界的淋巴癌分期（4 個期別按鈕）。
+- 共用工具的參數：stagemap 用 `fig` 指定分期圖（肺癌預設、大腸直腸用 crcStage）；resections 用 `fig` 指定圖解、`label` 選單名稱、`dl` 額外欄位（大腸手術用 colonSeg、造口用 stoma）；mechanisms 每項可用 `fig`、`arg` 換圖；screening 用 `kind: "crc"` 變成大腸癌糞便潛血資格、`kind: "liver"` 變成 B、C 肝篩檢與肝癌追蹤建議；liverstage 是肝癌分期互動（腫瘤狀況 × 肝功能，map 以兩個 k 組合查詢，可用 * 萬用）；bodymap 加 `plain: true` 不畫器官、`fig: "cirrhosisBody"` 換成專屬人形（熱點旁顯示 short 標籤，side: "left" 放左邊）；`fig: "lymphSystem"` 是淋巴系統全身圖（淋巴液流動動畫＋可點選的部位）；`tags` 可改三列標題、`hint` 改圖下提示、`tap: false` 不顯示「點點看」提示（提示本身點了會打開第一個部位）；compare 的 `hi: "all"` 讓每一欄都強調；區塊加 `except: ["癌別 id"]` 可在從該癌別點進小冊時隱藏；小冊可用 `factsBy: { 癌別: [...] }` 換開頭重點數字；mechanisms 每項可加 `extra`（例如對照卡 compare）只在該分頁顯示；quiz 用 `topic` 指定完成時的癌別名稱；journey 站數不限；cycle 可直接拖動彩色條上的圓圈（原生滑桿保留給鍵盤與讀屏）；mechanisms 在桌機閱讀右側文字時，左側動畫會固定在選單下方；手機上 mechanisms 與 subtypes 的選單是一排左右滑動；paths 可用 `label` 改選單名稱；subtypes 是淋巴癌的亞型探索（每項 t、short、pace 1 慢／2 中／3 快、d、goal、steps、alt、eps、book）；stagemap 用 `fig: "lymphStage"` 時是以橫膈膜為界的淋巴癌分期（4 個期別按鈕）；procs 是照護指南的處置選單（每項 t、short、fig〔careTx 參數〕、why、steps、feel、after、warn、eps），版面同 mechanisms；文字裡可放 `<a class="go-sec" data-sec="章節 id" data-pick="第幾項">`，點了跳到該章並打開那一項（bodymap 的 careBody 就是這樣連到各章）。
 - 其他癌別若需要專屬圖解（例如大腸、乳房分期圖），在 js/figures.js 新增，再於文章引用。
 
 ## 版面設計
@@ -49,6 +55,7 @@
   - river（大腸直腸癌）：月光河流與燈籠、章節是沿河的「第 n 站」，寬螢幕左側有河道線。
   - botanical（肝癌）：植物圖鑑，葉脈描繪動畫與飄落的葉子、標本標籤式重點數字、置中章節標題與葉形裝飾、較窄的書頁。
   - constellation（淋巴癌）：星座網絡，開場右側是可點的章節星圖；偶數章節換成深夜色帶，和白天章節交錯。
+  - apothecary（檢查與照護）：夜裡的照護藥櫃，開場右側的木櫃抽屜就是章節目錄（點抽屜跳章）、櫃頂發光的玻璃瓶；章節標題是黃銅標籤的小抽屜與「No. 01」編號；藍綠、木頭與黃銅色。
   - 治療小冊與列印版維持原本的星夜書本版面。新增癌別可沿用其中一種，或在 looks.js、looks.css 新增一種。
 
 ## 導覽

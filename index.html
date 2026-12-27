@@ -7,14 +7,14 @@
 <script>if (/github\.io$/.test(location.hostname)) location.replace("https://cancer-library.mingneo.dev/" + location.hash);</script>
 <!-- 草稿期間不讓搜尋引擎收錄；正式上線時刪除這一行 -->
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="衛生福利部臺北醫院血液腫瘤科的癌症衛教網站：3D 魔法書館入口、肺癌衛教與治療小冊。">
+<meta name="description" content="衛生福利部臺北醫院血液腫瘤科的癌症衛教網站：3D 魔法書館入口、各癌別衛教、治療小冊，以及檢查與照護指南。">
 <title>星夜癌症衛教書館</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/site.css?v=20261101b">
-<link rel="stylesheet" href="css/looks.css?v=20261101b">
+<link rel="stylesheet" href="css/site.css?v=20261227a">
+<link rel="stylesheet" href="css/looks.css?v=20261227a">
 <style>
 /* 樣式表載入前的最小底色，避免閃白 */
 :root { --night: #0c1130; --paper: #eef1f7; --ink: #1a2042; }
@@ -54,33 +54,36 @@ body { margin: 0; background: var(--paper); color: var(--ink); }
 <main id="article" hidden></main>
 
 <!-- 函式庫 -->
-<script src="vendor/three.min.js?v=20261101b"></script>
+<script src="vendor/three.min.js?v=20261227a"></script>
 <!-- 資料：癌別清單與文章（新增癌別時在這裡多加一行 articles/xxx.js） -->
-<script charset="utf-8" src="data/site.js?v=20261101b"></script>
-<script charset="utf-8" src="data/cancers.js?v=20261101b"></script>
-<script charset="utf-8" src="data/treatments.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/lung.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/colorectal.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/liver.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/lymphoma.js?v=20261101b"></script>
+<script charset="utf-8" src="data/site.js?v=20261227a"></script>
+<script charset="utf-8" src="data/cancers.js?v=20261227a"></script>
+<script charset="utf-8" src="data/treatments.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/lung.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/colorectal.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/liver.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/lymphoma.js?v=20261227a"></script>
+<!-- 照護指南（不分癌別） -->
+<script charset="utf-8" src="articles/care.js?v=20261227a"></script>
 <!-- 治療小冊（跨癌別共用） -->
-<script charset="utf-8" src="articles/tx-surgery-lung.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/tx-surgery-colorectal.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/tx-liver-local.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/tx-cell.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/tx-radiation.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/tx-chemo.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/tx-targeted.js?v=20261101b"></script>
-<script charset="utf-8" src="articles/tx-immuno.js?v=20261101b"></script>
+<script charset="utf-8" src="articles/tx-surgery-lung.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/tx-surgery-colorectal.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/tx-liver-local.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/tx-cell.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/tx-radiation.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/tx-chemo.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/tx-targeted.js?v=20261227a"></script>
+<script charset="utf-8" src="articles/tx-immuno.js?v=20261227a"></script>
 <!-- 程式：圖解、互動工具、3D 書館、主程式 -->
-<script charset="utf-8" src="js/figures.js?v=20261101b"></script>
-<script charset="utf-8" src="js/figures-colorectal.js?v=20261101b"></script>
-<script charset="utf-8" src="js/figures-liver.js?v=20261101b"></script>
-<script charset="utf-8" src="js/figures-lymphoma.js?v=20261101b"></script>
-<script charset="utf-8" src="js/widgets.js?v=20261101b"></script>
-<script charset="utf-8" src="js/looks.js?v=20261101b"></script>
-<script charset="utf-8" src="js/lobby.js?v=20261101b"></script>
-<script charset="utf-8" src="js/app.js?v=20261101b"></script>
+<script charset="utf-8" src="js/figures.js?v=20261227a"></script>
+<script charset="utf-8" src="js/figures-colorectal.js?v=20261227a"></script>
+<script charset="utf-8" src="js/figures-liver.js?v=20261227a"></script>
+<script charset="utf-8" src="js/figures-lymphoma.js?v=20261227a"></script>
+<script charset="utf-8" src="js/figures-care.js?v=20261227a"></script>
+<script charset="utf-8" src="js/widgets.js?v=20261227a"></script>
+<script charset="utf-8" src="js/looks.js?v=20261227a"></script>
+<script charset="utf-8" src="js/lobby.js?v=20261227a"></script>
+<script charset="utf-8" src="js/app.js?v=20261227a"></script>
 
 </body>
 </html>

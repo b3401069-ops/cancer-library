@@ -4,6 +4,7 @@
    river 大腸直腸癌：河流旅程，章節是沿河的一站站
    botanical 肝癌：植物圖鑑，置中書頁、標本標籤
    constellation 淋巴癌：星座網絡，深夜色帶交錯，開場就是章節星圖
+   apothecary 檢查與照護：夜裡的照護藥櫃，開場的抽屜就是章節目錄；黃銅標籤的章節標題
    內容區塊（互動、圖解）沿用 site.css，只換顏色、形狀與章節結構。
    ========================================================= */
 
@@ -15,7 +16,7 @@
 .look-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ch-t { min-width: 0; }
 .rail { display: none; }
-.big-n, .station, .node-n, .orn { display: none; }
+.big-n, .station, .node-n, .drawer-n, .orn { display: none; }
 @media (prefers-reduced-motion: reduce) { .look-art * { animation: none !important; } }
 
 /* =========================================================
@@ -195,6 +196,62 @@
   #article[data-look="breath"] .big-n { font-size: 96px; top: -10px; }
   #article[data-look="botanical"] .facts li, #article[data-look="botanical"] .facts li:nth-child(2) { transform: none; }
   #article[data-look] .a-hero { min-height: 0; padding-block: 48px 34px; }
+}
+
+/* =========================================================
+   檢查與照護：apothecary
+   ========================================================= */
+#article[data-look="apothecary"] { --paper: #eef3f1; --panel: #ffffff; --accent: #2c6d75; --info-bg: #e1eeec; --line: #cfdedb; --gold: #8a6a2a; --muted: #50625f; --brass: #b88a3e;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M60 52 v16 M52 60 h16' stroke='%232c6d75' stroke-opacity='.07' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"), var(--paper); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #article[data-look="apothecary"] { --paper: #0a1516; --panel: #122123; --accent: #8fd3d0; --info-bg: #15302f; --line: #233d3d; --gold: #e2c38a; --muted: #a6bdba; --brass: #e2c38a; } }
+:root[data-theme="dark"] #article[data-look="apothecary"] { --paper: #0a1516; --panel: #122123; --accent: #8fd3d0; --info-bg: #15302f; --line: #233d3d; --gold: #e2c38a; --muted: #a6bdba; --brass: #e2c38a; }
+#article[data-look="apothecary"] .a-hero { background: radial-gradient(ellipse at 25% 10%, rgba(255,217,138,.16), transparent 50%), linear-gradient(170deg, #061312 0%, #0d2626 55%, #241a12 100%); min-height: 480px; }
+#article[data-look="apothecary"] .a-hero-in, #article[data-look="apothecary"] .a-hero-lead { margin-left: max(0px, calc(50% - 470px)); max-width: 480px; }
+#article[data-look="apothecary"] .a-hero h1 { color: #f3fbf8; text-shadow: 0 0 30px rgba(143,211,208,.45); }
+#article[data-look="apothecary"] .eyebrow, #article[data-look="apothecary"] .badge { color: #ffe0a6; border-color: #ffe0a6; }
+#article[data-look="apothecary"] .facts { grid-template-columns: 1fr; gap: 10px; }
+#article[data-look="apothecary"] .facts li { flex-direction: row; align-items: baseline; gap: 14px; border: 1px solid rgba(255,224,166,.25); border-radius: 8px; padding: 8px 14px; background: linear-gradient(90deg, rgba(184,138,62,.16), transparent); }
+#article[data-look="apothecary"] .facts b { color: #ffe0a6; font-size: 24px; flex: none; min-width: 4.4em; }
+.apo-cab { left: auto; right: max(8px, calc(50% - 640px)); width: min(46%, 620px); }
+.art-apo .ap-cab { filter: drop-shadow(0 20px 40px rgba(0,0,0,.6)); }
+.art-apo .ap-plate { fill: #d9b26a; stroke: #f4dca0; stroke-width: 1; }
+.art-apo .ap-t { fill: #2a1a0e; font-size: 14px; font-family: var(--f-body); font-weight: 700; text-anchor: middle; stroke: none; }
+.art-apo .ap-knob { fill: #e8c77f; stroke: #8a6a3a; stroke-width: 1.5; }
+.art-apo .ap-kg { opacity: 0; transition: opacity .3s; }
+.art-apo .ap-dr { opacity: 0; animation: fadein .7s ease-out forwards; }
+.art-apo .ap-face { transition: transform .3s, fill .3s; transform-box: fill-box; transform-origin: center; }
+.art-apo .go { pointer-events: auto; cursor: pointer; }
+.art-apo .go:hover .ap-face, .art-apo .go:focus-visible .ap-face, .art-apo .go.on .ap-face { stroke: #ffe0a6; stroke-width: 2; }
+.art-apo .go:hover .ap-kg, .art-apo .go.on .ap-kg { opacity: 1; }
+.art-apo .go:hover .ap-plate, .art-apo .go.on .ap-plate { fill: #f4dca0; }
+.art-apo .go:focus { outline: none; }
+.art-apo .ap-liq { animation: liq 4s ease-in-out infinite alternate; filter: drop-shadow(0 0 6px currentColor); opacity: .85; }
+.art-apo .ap-sprout { animation: sway 5s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+.art-apo .ap-mote { fill: #ffe9b8; animation: mote 9s ease-in-out infinite; opacity: 0; }
+.art-apo .ap-lampglow { animation: lamp 6s ease-in-out infinite; }
+@keyframes liq { from { opacity: .55; } to { opacity: 1; } }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes mote { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: .8; } 100% { opacity: 0; transform: translate(18px, -60px); } }
+@keyframes lamp { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
+#article[data-look="apothecary"] .emblem { display: none; }
+#article[data-look="apothecary"] .ch-head { grid-template-columns: 64px 1fr; gap: 16px; align-items: center; }
+#article[data-look="apothecary"] .drawer-n { display: grid; place-items: center; position: relative; width: 60px; height: 52px; border-radius: 8px; background: linear-gradient(180deg, #5a3c28, #3b2618); box-shadow: inset 0 0 0 1px rgba(255,220,160,.25), 0 8px 18px -10px rgba(0,0,0,.6); }
+#article[data-look="apothecary"] .drawer-n b { display: block; min-width: 40px; padding: 1px 6px; border-radius: 4px; background: #d9b26a; color: #2a1a0e; font-family: var(--f-display); font-size: 18px; line-height: 1.3; text-align: center; margin-top: -8px; }
+#article[data-look="apothecary"] .drawer-n i { position: absolute; bottom: 6px; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #e8c77f; box-shadow: 0 0 8px rgba(255,224,166,.7); }
+#article[data-look="apothecary"] .ch-n { letter-spacing: .2em; font-size: 12px; color: var(--brass); font-weight: 700; }
+#article[data-look="apothecary"] .ch-t::after { content: ""; display: block; height: 2px; margin-top: 10px; width: 96px; background: linear-gradient(90deg, var(--brass), transparent); }
+#article[data-look="apothecary"] .sub-h::before { content: ""; width: 10px; height: 10px; transform: rotate(45deg); background: var(--brass); flex: none; }
+#article[data-look="apothecary"] :is(.panel, .call, .compare, .tbl, .tool, .vcard) { border-radius: 10px; }
+#article[data-look="apothecary"] :is(.fig, .mech-fig, .stagefig) { border-radius: 12px; }
+#article[data-look="apothecary"] .call:not(.danger) { border-left: 5px solid var(--accent); }
+@media (max-width: 720px) {
+  #article[data-look="apothecary"] .art-apo .go { pointer-events: none; }
+  #article[data-look="apothecary"] .hero-art { opacity: .35; }
+  #article[data-look="apothecary"] .apo-cab { width: 100%; right: 0; }
+  #article[data-look="apothecary"] .a-hero-in, #article[data-look="apothecary"] .a-hero-lead { margin-left: 0; max-width: none; }
+  #article[data-look="apothecary"] .ch-head { grid-template-columns: 48px 1fr; gap: 12px; }
+  #article[data-look="apothecary"] .drawer-n { width: 46px; height: 42px; }
+  #article[data-look="apothecary"] .drawer-n b { min-width: 30px; font-size: 15px; }
 }
 
 /* 側邊導覽在開場還沒捲過去前先隱藏，避免壓在夜空上 */
